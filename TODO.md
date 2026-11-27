@@ -156,6 +156,16 @@ Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4
 - [x] Frontend construye y pasa lint + tsc + vitest (11 tests)
 - [x] E2E 10/10 (escritorio + móvil) y auditoría de producción sin vulnerabilidades
 
+## Cierre operativo (post-v1.0.0) — en curso
+- [x] **Fase 1 — Verificación local y regresión** (2026-11-27): aislamiento de tests
+      contra BD con datos reales (34 fallos → 0), property-based de invariantes de
+      dinero (Hypothesis), helper `lib/payment.ts` probado, `infra/smoke.sh`
+      verificado contra el stack Docker y skills del agente auditadas
+      (`docs/SKILLS.md`). Suites: backend 75, frontend 21, E2E 10.
+- [ ] **Fase 2 — Despliegue y URL**: decisión de red registrada (sin acceso al
+      router → Quick Tunnel interim; túnel nombrado cuando llegue el dominio,
+      `docs/DEPLOY.md` §3.2). Stack actualizado en el VPS y verificado con smoke.
+
 ## Incidencias
 - [x] Reparados `app/api/v1/auth.py` y `app/schemas/user.py` (habían quedado como
       stubs rotos por un escritor concurrente) y `app/schemas/product.py`

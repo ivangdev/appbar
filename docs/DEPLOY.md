@@ -49,7 +49,17 @@ el puerto externo de OpenVPN). No exponer PostgreSQL ni el backend.
 > cortafuegos efectivo es el router. Por eso el override de producción no
 > publica los puertos internos.
 
+> **Decisión (2026-11-27):** no hay acceso administrativo al router, por lo que
+> la redirección de puertos no es aplicable. Consecuencia: el reto HTTP-01 de
+> Let's Encrypt **nunca podrá completarse** (sslip.io y DuckDNS quedan
+> descartados mientras no haya puertos). El acceso público interim es el
+> Quick Tunnel de Cloudflare (§3.1) y la URL estable llegará con el dominio
+> del cliente vía **túnel nombrado** (§3.2), que tampoco requiere puertos.
+
 ## 3. Dominio gratuito y HTTPS
+
+> **No aplicable hoy:** esta vía exige que el puerto 80 llegue al VPS
+> (§2). Queda documentada para el caso de recuperar acceso al router.
 
 Caddy obtiene el certificado con el reto **HTTP-01**, que solo necesita el
 puerto 80 abierto. No hay que comprar dominio ni usar DNS-01.
@@ -128,6 +138,50 @@ reinicia el servicio o el servidor. Es adecuada para pruebas y acceso inmediato,
 pero **no es una dirección permanente**. Para una URL fija sin tocar el router,
 hay que usar un túnel nombrado de Cloudflare con un dominio propio (de pago) o
 abrir los puertos 80/443 en el router y usar el dominio gratuito DuckDNS.
+
+### 3.2. Túnel nombrado con el dominio del cliente (plan definitivo)
+
+Cuando el cliente consiga dominio, migrar el Quick Tunnel a un **túnel nombrado**
+de Cloudflare. Ventajas: URL estable con HTTPS de Cloudflare, sin abrir puertos,
+y el frontend no se reconstruye (`NEXT_PUBLIC_API_URL` sigue vacío; el WebSocket
+usa `wss://` del mismo origin).
+
+1. En Cloudflare ( Zero Trust → Networks → Tunnels, o por CLI):
+   ```bash
+   # En el VPS; el paso "login" imprime una URL para abrir en el navegador
+   cloudflared tunnel login
+   cloudflared tunnel create posbar
+   cloudflared tunnel route dns posbar pos.dominio-del-cliente.com
+   ```
+2. `~/.cloudflared/config.yml`:
+   ```yaml
+   tunnel: posbar
+   credentials-file: /home/ivan/.cloudflared/posbar.json
+   ingress:
+     - hostname: pos.dominio-del-cliente.com
+       service: http://localhost:80
+     - service: http_status:404
+   ```
+3. Reemplazar el Quick Tunnel por el nombrado en
+   `~/.config/systemd/user/cloudflared-posbar.service`:
+   ```ini
+   ExecStart=/home/ivan/.local/bin/cloudflared tunnel run posbar
+   ```
+   `systemctl --user daemon-reload && systemctl --user restart cloudflared-posbar`
+4. **No hay que tocar `infra/.env`, el `Caddyfile` ni reconstruir el frontend:**
+   el tráfico del túnel entra por `http://localhost:80` y el *catch-all*
+   `http://` del `Caddyfile` enruta cualquier hostname igual que el principal
+   (`/ws/*` y `/health*` al backend, resto al frontend). El TLS lo termina
+   Cloudflare. `DOMAIN` queda como está (solo genera reintentos inofensivos de
+   ACME en los logs de Caddy mientras no haya puerto 80 público).
+5. Verificar: `curl -fsS https://pos.dominio-del-cliente.com/health/ready` y
+   login desde el celular con datos móviles.
+
+El URL del Quick Tunnel vigente se consulta con:
+```bash
+journalctl --user -u cloudflared-posbar.service --no-pager -n 80 \
+  | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
+```
 
 ## 4. Variables de entorno
 
