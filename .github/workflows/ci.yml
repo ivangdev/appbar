@@ -196,8 +196,6 @@ jobs:
 
       - name: Secretos en el historial (gitleaks)
         uses: gitleaks/gitleaks-action@v2
-        with:
-          config: .gitleaks.toml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
