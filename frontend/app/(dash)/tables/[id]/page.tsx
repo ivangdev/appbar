@@ -20,6 +20,7 @@ import {
   productsApi,
 } from "@/lib/api";
 import type { Order, OrderItem, PaymentMethod } from "@/lib/types";
+import { clampedPayQuantity, payAmount } from "@/lib/payment";
 import { formatCOP } from "@/lib/utils";
 
 const METHOD_LABELS: Record<string, string> = {
@@ -180,10 +181,8 @@ export default function OrderPage() {
       await queryClient.invalidateQueries({ queryKey: orderKey });
     });
 
-  const quantityToPay = (item: OrderItem) => {
-    const pending = item.quantity - item.paid_quantity;
-    return Math.min(Math.max(1, payQty[item.id] ?? pending), pending);
-  };
+  const quantityToPay = (item: OrderItem) =>
+    clampedPayQuantity(item, payQty[item.id]);
 
   const payItem = (item: OrderItem, quantity: number) =>
     run(async () => {
@@ -377,7 +376,7 @@ export default function OrderPage() {
                         disabled={pending <= 0}
                         onClick={() => payItem(item, toPay)}
                       >
-                        Abonar {formatCOP(item.unit_price * toPay)}
+                        Abonar {formatCOP(payAmount(item, toPay))}
                       </Button>
                     </div>
                   )}

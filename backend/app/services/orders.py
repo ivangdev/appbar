@@ -50,7 +50,7 @@ def recalc_order(order: Order) -> None:
 def apply_payment_state(order: Order, table: Table) -> None:
     """Ajusta estado de la orden y de la mesa segun los pagos aplicados.
 
-    La mesa solo se libera cuando la orden queda pagada (o se cancela, lo que
+    La mesa solo se libera cuando la orden queda `paid` (o se cancela, lo que
     maneja el endpoint). Una orden activa vacia sigue manteniendo la mesa
     ocupada: si la mesa dijera "libre" pero existiera una orden activa, abrir
     otra daria 409 y el tablero mentiria.
