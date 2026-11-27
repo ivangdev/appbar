@@ -168,6 +168,17 @@ Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4
       backup+restore probado en BD temporal (9 tablas), cron de backups
       instalado, estrategia de URL documentada (Quick Tunnel ahora, túnel
       nombrado con el dominio del cliente).
+- [x] **Fase 3 — Hardening y auditoría** (2026-11-27, en curso):
+  - [x] Dependencias sin CVE: `pip-audit` = 0 (pins de certifi/dnspython/
+        opentelemetry), `npm audit` = 0 (fix), `trivy` = 0 HIGH/CRITICAL.
+  - [x] `gitleaks` = 0 (con `.gitleaks.toml` para fixtures de tests/CI).
+  - [x] Backend corre como usuario no-root (DS-0002 resuelto).
+  - [x] Concurrencia: bloqueo de fila (FOR UPDATE) en pagos + test.
+  - [x] Tests nuevos: cookies de sesión, migraciones upgrade/downgrade,
+        doble pago concurrente. Backend 80 tests.
+  - [x] Job `security` en CI (gitleaks, pip-audit, trivy).
+  - [ ] Aceptación con el cliente (`docs/ACEPTACION.md`) y smoke autenticado
+        contra producción (requiere password de admin real).
 
 ## Incidencias
 - [x] Reparados `app/api/v1/auth.py` y `app/schemas/user.py` (habían quedado como
