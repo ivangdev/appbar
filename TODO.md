@@ -162,9 +162,12 @@ Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4
       dinero (Hypothesis), helper `lib/payment.ts` probado, `infra/smoke.sh`
       verificado contra el stack Docker y skills del agente auditadas
       (`docs/SKILLS.md`). Suites: backend 75, frontend 21, E2E 10.
-- [ ] **Fase 2 — Despliegue y URL**: decisión de red registrada (sin acceso al
-      router → Quick Tunnel interim; túnel nombrado cuando llegue el dominio,
-      `docs/DEPLOY.md` §3.2). Stack actualizado en el VPS y verificado con smoke.
+- [x] **Fase 2 — Despliegue y URL** (2026-11-27): stack actualizado en el VPS
+      (`f349e2a`), contenedores healthy, puertos internos no publicados,
+      `https://jackie-vocational-surge-circle.trycloudflare.com` accesible,
+      backup+restore probado en BD temporal (9 tablas), cron de backups
+      instalado, estrategia de URL documentada (Quick Tunnel ahora, túnel
+      nombrado con el dominio del cliente).
 
 ## Incidencias
 - [x] Reparados `app/api/v1/auth.py` y `app/schemas/user.py` (habían quedado como
