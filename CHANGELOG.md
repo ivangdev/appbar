@@ -2,6 +2,26 @@
 
 Todas las versiones relevantes del POS Bar. Formato basado en *Keep a Changelog*.
 
+## [1.5.0] — 2026-11-27
+
+Inventario simple (post-MVP).
+
+### Agregado
+- `products.stock` (nullable) y `products.min_stock` con migración y constraints.
+- Descuento automático de stock al cobrar (`UPDATE ... WHERE stock >= qty`) y
+  restauración al anular un pago.
+- `409 Conflict` cuando no hay stock suficiente, sin descontar parcialmente.
+- `GET /reports/low-stock` para listar productos con stock bajo (solo admin).
+- Admin puede editar stock y mínimo; el mesero no ve estos campos.
+- Pestaña "Inventario" en el frontend con alertas de stock bajo.
+- Tests de inventario y concurrencia de stock (dos órdenes compiten por la
+  última unidad).
+
+### Verificado
+- 90 tests backend, 21 tests frontend, 10 E2E (escritorio + móvil).
+- `ruff`, `ruff format`, `mypy --strict`, `eslint`, `tsc --noEmit`, `next build`.
+- `pip-audit` = 0, `npm audit --omit=dev` = 0, `gitleaks` = 0.
+
 ## [1.0.0] — 2026-11-18
 
 Primera versión de producción (MVP).
