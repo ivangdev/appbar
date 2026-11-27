@@ -29,6 +29,7 @@ def test_open_order_sets_table_occupied(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     table = menu["table"]
     assert isinstance(table, dict)
@@ -36,8 +37,7 @@ def test_open_order_sets_table_occupied(
     order = _open_order(client, table["id"])
     assert order["status"] == "open"
 
-    tables = client.get("/v1/tables").json()
-    assert tables[0]["status"] == "occupied"
+    assert table_status(table["id"]) == "occupied"
 
 
 def test_open_second_order_conflict(
@@ -129,6 +129,7 @@ def test_close_and_cancel_order(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     table, product = menu["table"], menu["product"]
     assert isinstance(table, dict) and isinstance(product, dict)
@@ -145,7 +146,7 @@ def test_close_and_cancel_order(
     cancelled = client.post(f"/v1/orders/{order['id']}/cancel")
     assert cancelled.status_code == 200  # cerrada sin pagos: se puede cancelar
     assert cancelled.json()["status"] == "cancelled"
-    assert client.get("/v1/tables").json()[0]["status"] == "free"
+    assert table_status(table["id"]) == "free"
 
 
 def test_cancel_open_order_frees_table(
@@ -153,6 +154,7 @@ def test_cancel_open_order_frees_table(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     table, product = menu["table"], menu["product"]
     assert isinstance(table, dict) and isinstance(product, dict)
@@ -163,7 +165,7 @@ def test_cancel_open_order_frees_table(
     cancelled = client.post(f"/v1/orders/{order['id']}/cancel")
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
-    assert client.get("/v1/tables").json()[0]["status"] == "free"
+    assert table_status(table["id"]) == "free"
 
 
 def test_order_history(
@@ -175,10 +177,12 @@ def test_order_history(
     table = menu["table"]
     assert isinstance(table, dict)
     login(waiter_user.email)
-    _open_order(client, table["id"])
+    order = _open_order(client, table["id"])
     history = client.get("/v1/orders/history")
     assert history.status_code == 200
-    assert len(history.json()) == 1
+    # La BD compartida tiene otras ordenes: verificar que la nuestra esta.
+    ids = [o["id"] for o in history.json()]
+    assert order["id"] in ids
 
 
 def test_clear_item_notes(

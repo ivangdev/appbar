@@ -6,6 +6,7 @@ deja datos en la base. Para eso se reemplaza la dependencia `get_db`.
 
 from __future__ import annotations
 
+import random
 import uuid
 from collections.abc import Callable, Generator
 
@@ -96,18 +97,44 @@ def login(client: TestClient) -> Callable[[str], None]:
 
 
 @pytest.fixture
+def table_status(client: TestClient) -> Callable[[str], str]:
+    """Estado de una mesa por id (no depende del orden de la lista)."""
+
+    def _status(table_id: str) -> str:
+        tables = client.get("/v1/tables").json()
+        return next(t["status"] for t in tables if t["id"] == table_id)
+
+    return _status
+
+
+def _unique_table_number(client: TestClient) -> int:
+    """Numero de mesa libre (la BD de desarrollo puede tener datos reales)."""
+    existing = {t["table_number"] for t in client.get("/v1/tables").json()}
+    for _ in range(100):
+        candidate = random.randint(1, 999)
+        if candidate not in existing:
+            return candidate
+    raise RuntimeError("No hay numeros de mesa libres para los tests")
+
+
+@pytest.fixture
 def menu(client: TestClient, admin_user: User, login: Callable[[str], None]) -> dict[str, object]:
-    """Crea (como admin) una categoria, un producto y una mesa para los tests."""
+    """Crea (como admin) una categoria, un producto y una mesa para los tests.
+
+    Nombres/numeros unicos por corrida: los tests deben pasar contra una BD de
+    desarrollo con datos reales, no solo contra una BD vacia.
+    """
     login(admin_user.email)
-    category = client.post("/v1/categories", json={"name": "Cervezas"}).json()
+    suffix = uuid.uuid4().hex[:8]
+    category = client.post("/v1/categories", json={"name": f"Cervezas {suffix}"}).json()
     product = client.post(
         "/v1/products",
         json={
-            "name": "Poker",
+            "name": f"Poker {suffix}",
             "category_id": category["id"],
             "price": 5000,
             "cost": 3000,
         },
     ).json()
-    table = client.post("/v1/tables", json={"table_number": 1}).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
     return {"category": category, "product": product, "table": table}

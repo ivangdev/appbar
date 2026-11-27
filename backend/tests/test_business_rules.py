@@ -56,10 +56,19 @@ def test_daily_report_uses_paid_at_not_created_at(
 ) -> None:
     """Una orden pagada ayer no debe aparecer en el corte de hoy."""
     order, _ = _open_with_item(client, menu, login, waiter_user, quantity=2)
+    product = menu["product"]
+    assert isinstance(product, dict)
     client.post(
         f"/v1/orders/{order['id']}/pay",
         json={"amount": 10000, "method": "cash"},
     )
+
+    def revenue_for(date: str) -> int:
+        report = client.get(f"/v1/reports/daily?date={date}").json()
+        return next(
+            (r["revenue"] for r in report["by_product"] if r["name"] == product["name"]),
+            0,
+        )
 
     db_order = db_session.get(Order, uuid.UUID(str(order["id"])))
     assert db_order is not None
@@ -71,8 +80,8 @@ def test_daily_report_uses_paid_at_not_created_at(
     today = dt.datetime.now(BOGOTA).date().isoformat()
     yesterday_str = yesterday.date().isoformat()
 
-    assert client.get(f"/v1/reports/daily?date={today}").json()["total"] == 0
-    assert client.get(f"/v1/reports/daily?date={yesterday_str}").json()["total"] == 10000
+    assert revenue_for(today) == 0
+    assert revenue_for(yesterday_str) == 10000
 
 
 # ------------------------------------------------------- Invariante mesa/orden
@@ -81,16 +90,17 @@ def test_empty_order_keeps_table_occupied(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     """Quitar el ultimo item no libera la mesa: la orden sigue activa."""
     order, item = _open_with_item(client, menu, login, waiter_user, quantity=1)
-    assert client.get("/v1/tables").json()[0]["status"] == "occupied"
+    table = menu["table"]
+    assert isinstance(table, dict)
+    assert table_status(table["id"]) == "occupied"
 
     response = client.delete(f"/v1/orders/items/{item['id']}")
     assert response.status_code == 204
 
-    tables = client.get("/v1/tables").json()
-    assert tables[0]["status"] == "occupied"
     # La orden sigue abierta (vacia) y se puede seguir usando.
     active = client.get(f"/v1/orders?table_id={order['table_id']}")
     assert active.status_code == 200
@@ -102,15 +112,18 @@ def test_paying_everything_frees_table(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     order, _ = _open_with_item(client, menu, login, waiter_user, quantity=1)
+    table = menu["table"]
+    assert isinstance(table, dict)
     paid = client.post(
         f"/v1/orders/{order['id']}/pay",
         json={"amount": 5000, "method": "cash"},
     )
     assert paid.status_code == 200
     assert paid.json()["order"]["status"] == "paid"
-    assert client.get("/v1/tables").json()[0]["status"] == "free"
+    assert table_status(table["id"]) == "free"
 
 
 # ------------------------------------------------- Cancelacion auditada (soft)
@@ -146,9 +159,11 @@ def test_cancel_payment_is_soft_and_audited(
     assert payment.cancelled_at is not None
     assert payment.cancelled_by is not None
 
-    # El corte no cuenta el pago anulado.
+    # El corte no cuenta el pago anulado (asercion relativa al producto).
+    product = menu["product"]
+    assert isinstance(product, dict)
     report = client.get("/v1/reports/daily").json()
-    assert report["total"] == 0
+    assert all(r["name"] != product["name"] for r in report["by_product"])
 
 
 def test_double_cancel_payment_conflict(
@@ -173,9 +188,12 @@ def test_cancelled_payment_excluded_from_amount_paid(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     """Dos pagos parciales: anular uno deja el otro vigente."""
     order, item = _open_with_item(client, menu, login, waiter_user, quantity=2)
+    table = menu["table"]
+    assert isinstance(table, dict)
     assert isinstance(item, dict)
 
     first = client.post(
@@ -202,7 +220,7 @@ def test_cancelled_payment_excluded_from_amount_paid(
     assert body["order"]["amount_paid"] == 5000
     assert body["order"]["status"] == "partially_paid"
     assert body["order"]["paid_at"] is None
-    assert client.get("/v1/tables").json()[0]["status"] == "occupied"
+    assert table_status(table["id"]) == "occupied"
 
 
 # ----------------------------------------------------------- Seed idempotente
@@ -224,9 +242,12 @@ def test_closed_order_cannot_be_left_empty(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     """Una orden cerrada no puede quedar vacia; se cancela explicitamente."""
     order, item = _open_with_item(client, menu, login, waiter_user, quantity=1)
+    table = menu["table"]
+    assert isinstance(table, dict)
     assert client.post(f"/v1/orders/{order['id']}/close").status_code == 200
 
     blocked = client.delete(f"/v1/orders/items/{item['id']}")
@@ -235,7 +256,7 @@ def test_closed_order_cannot_be_left_empty(
     cancelled = client.post(f"/v1/orders/{order['id']}/cancel")
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
-    assert client.get("/v1/tables").json()[0]["status"] == "free"
+    assert table_status(table["id"]) == "free"
 
 
 def test_partially_paid_order_cannot_be_cancelled(

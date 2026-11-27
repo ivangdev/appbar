@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 
 from fastapi.testclient import TestClient
@@ -9,14 +10,25 @@ from fastapi.testclient import TestClient
 from app.models.user import User
 
 
+def _unique_table_number(client: TestClient) -> int:
+    """Numero de mesa libre (la BD de desarrollo puede tener datos reales)."""
+    existing = {t["table_number"] for t in client.get("/v1/tables").json()}
+    for _ in range(100):
+        candidate = random.randint(1, 999)
+        if candidate not in existing:
+            return candidate
+    raise RuntimeError("No hay numeros de mesa libres")
+
+
 def test_create_table_admin(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    response = client.post("/v1/tables", json={"table_number": 7, "label": "Terraza"})
+    number = _unique_table_number(client)
+    response = client.post("/v1/tables", json={"table_number": number, "label": "Terraza"})
     assert response.status_code == 201
     body = response.json()
-    assert body["table_number"] == 7
+    assert body["table_number"] == number
     assert body["status"] == "free"
 
 
@@ -24,7 +36,7 @@ def test_create_table_forbidden_for_waiter(
     client: TestClient, waiter_user: User, login: Callable[[str], None]
 ) -> None:
     login(waiter_user.email)
-    response = client.post("/v1/tables", json={"table_number": 8})
+    response = client.post("/v1/tables", json={"table_number": _unique_table_number(client)})
     assert response.status_code == 403
 
 
@@ -32,8 +44,9 @@ def test_create_table_duplicate_conflict(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    client.post("/v1/tables", json={"table_number": 9})
-    response = client.post("/v1/tables", json={"table_number": 9})
+    number = _unique_table_number(client)
+    client.post("/v1/tables", json={"table_number": number})
+    response = client.post("/v1/tables", json={"table_number": number})
     assert response.status_code == 409
 
 
@@ -41,18 +54,19 @@ def test_update_and_list_tables(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    table = client.post("/v1/tables", json={"table_number": 10}).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
     updated = client.patch(f"/v1/tables/{table['id']}", json={"label": "Ventana"})
     assert updated.status_code == 200
     assert updated.json()["label"] == "Ventana"
-    assert len(client.get("/v1/tables").json()) == 1
+    listed = {t["id"]: t for t in client.get("/v1/tables").json()}
+    assert listed[table["id"]]["label"] == "Ventana"
 
 
 def test_delete_table_empty_ok(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    table = client.post("/v1/tables", json={"table_number": 11}).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
     assert client.delete(f"/v1/tables/{table['id']}").status_code == 204
 
 

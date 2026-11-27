@@ -58,10 +58,12 @@ def test_full_payment_without_allocations(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     ctx = _setup_order(client, menu, login, waiter_user)
     order = ctx["order"]
-    assert isinstance(order, dict)
+    table = ctx["table"]
+    assert isinstance(order, dict) and isinstance(table, dict)
 
     response = client.post(
         f"/v1/orders/{order['id']}/pay",
@@ -74,7 +76,7 @@ def test_full_payment_without_allocations(
     assert body["order"]["paid_at"] is not None
 
     # La mesa queda libre.
-    assert client.get("/v1/tables").json()[0]["status"] == "free"
+    assert table_status(table["id"]) == "free"
 
 
 def test_payment_amount_must_match_allocations(
@@ -127,7 +129,8 @@ def test_total_payment_must_cover_remaining(
 ) -> None:
     ctx = _setup_order(client, menu, login, waiter_user)
     order = ctx["order"]
-    assert isinstance(order, dict)
+    table = ctx["table"]
+    assert isinstance(order, dict) and isinstance(table, dict)
 
     response = client.post(
         f"/v1/orders/{order['id']}/pay",
@@ -141,10 +144,12 @@ def test_cancel_payment_after_full_payment(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
+    table_status: Callable[[str], str],
 ) -> None:
     ctx = _setup_order(client, menu, login, waiter_user)
     order = ctx["order"]
-    assert isinstance(order, dict)
+    table = ctx["table"]
+    assert isinstance(order, dict) and isinstance(table, dict)
 
     paid = client.post(
         f"/v1/orders/{order['id']}/pay",
@@ -163,7 +168,7 @@ def test_cancel_payment_after_full_payment(
     assert body["order"]["paid_at"] is None
 
     # La mesa vuelve a estar ocupada (saldo pendiente > 0).
-    assert client.get("/v1/tables").json()[0]["status"] == "occupied"
+    assert table_status(table["id"]) == "occupied"
 
 
 def test_cancel_partial_payment(

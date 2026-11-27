@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 
 from fastapi.testclient import TestClient
@@ -10,7 +11,12 @@ from sqlalchemy.orm import Session
 from app.models.user import User
 
 
-def _create_category(client: TestClient, name: str = "Cervezas") -> dict[str, object]:
+def _unique_name(prefix: str = "Categoria") -> str:
+    return f"{prefix} {uuid.uuid4().hex[:8]}"
+
+
+def _create_category(client: TestClient, name: str | None = None) -> dict[str, object]:
+    name = name or _unique_name("Cervezas")
     response = client.post("/v1/categories", json={"name": name, "sort_order": 1})
     assert response.status_code == 201
     return response.json()
@@ -21,7 +27,7 @@ def test_create_category_admin(
 ) -> None:
     login(admin_user.email)
     body = _create_category(client)
-    assert body["name"] == "Cervezas"
+    assert body["name"].startswith("Cervezas")
     assert body["is_active"] is True
 
 
@@ -37,8 +43,9 @@ def test_create_category_duplicate_conflict(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    _create_category(client, "Cocteles")
-    response = client.post("/v1/categories", json={"name": "Cocteles"})
+    duplicate_name = _unique_name("Cocteles")
+    _create_category(client, duplicate_name)
+    response = client.post("/v1/categories", json={"name": duplicate_name})
     assert response.status_code == 409
 
 
@@ -82,19 +89,19 @@ def test_product_cost_hidden_from_waiter(
 ) -> None:
     # admin crea categoria y producto
     login(admin_user.email)
-    category = _create_category(client, "Cervezas")
-    client.post(
+    category = _create_category(client)
+    created = client.post(
         "/v1/products",
         json={"name": "Aguila", "category_id": category["id"], "price": 4000, "cost": 2500},
-    )
+    ).json()
     client.post("/v1/auth/logout")
 
-    # mesero: no debe ver cost
+    # mesero: no debe ver cost (la lista puede tener productos de otros tests)
     login(waiter_user.email)
     products = client.get("/v1/products").json()
-    assert len(products) == 1
-    assert products[0]["price"] == 4000
-    assert "cost" not in products[0]
+    mine = next(p for p in products if p["id"] == created["id"])
+    assert mine["price"] == 4000
+    assert "cost" not in mine
 
 
 def test_admin_sees_cost(
@@ -114,7 +121,7 @@ def test_waiter_only_sees_active_products(
     client: TestClient, admin_user: User, waiter_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    category = _create_category(client, "Cervezas")
+    category = _create_category(client)
     created = client.post(
         "/v1/products",
         json={"name": "Aguila", "category_id": category["id"], "price": 4000},
@@ -123,7 +130,8 @@ def test_waiter_only_sees_active_products(
     client.post("/v1/auth/logout")
 
     login(waiter_user.email)
-    assert client.get("/v1/products").json() == []
+    ids = [p["id"] for p in client.get("/v1/products").json()]
+    assert created["id"] not in ids
 
 
 def test_patch_category(client: TestClient, admin_user: User, login: Callable[[str], None]) -> None:
