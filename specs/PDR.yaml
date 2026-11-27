@@ -6,7 +6,7 @@
 
 meta:
   name: "POS Bar System"
-  version: "1.4"
+  version: "1.5"
   stack:
     frontend: "Next.js 16.4 (App Router, Turbopack, React 19.3)"
     backend: "FastAPI 0.115+ (Python 3.12, Pydantic v2)"
@@ -29,7 +29,8 @@ vision: >
   (free) solo cuando el saldo llega a 0. El admin gestiona usuarios,
   categorias, productos y mesas. El mesero tambien ve el corte del dia.
   Todo se registra en la app (sin recibo fisico, sin IVA, sin descuentos).
-  Preparado para futuro control de stock (evento OrderPaid).
+  Control de stock simple: stock por producto, decremento por venta y alerta
+  de stock minimo (configurable por el admin).
 
 # -----------------------------------------------------------------------------
 # Nota arquitectonica: arquitectura MODULAR SIMPLE y clara. No es DDD pesado
@@ -46,7 +47,7 @@ bounded_contexts:
   - name: reporting
     ownership: "cierre de dia, estadisticas"
   - name: inventory
-    ownership: "(futuro) stock, recetas — escucha evento OrderPaid"
+    ownership: "stock por producto, alertas de minimo, decremento por venta"
 
 # -----------------------------------------------------------------------------
 # Roles y permisos. Scopes simplificados (no OAuth2 complejo).
@@ -115,8 +116,12 @@ user_stories:
     - id: HA-05
       story: "Consultar reporte de dia"
       rule: "Total, por mesa, por producto (solo paid)"
-
-# -----------------------------------------------------------------------------
+    - id: HA-06
+      story: "Gestionar stock de productos"
+      rule: "Admin edita stock y stock minimo por producto. El stock es opcional (null = no se controla). Los productos con stock != null se descontaran automaticamente al cobrar. Si no hay stock suficiente -> 409. Reporte de productos con stock bajo."
+    - id: HA-07
+      story: "Ver alertas de stock bajo"
+      rule: "GET /reports/low-stock (admin). Productos con stock <= min_stock y stock no null."
 # Seguridad — OWASP API Top 10 2023
 # -----------------------------------------------------------------------------
 security:
@@ -192,6 +197,8 @@ database:
         price: "integer (pesos COP)"
         cost: "integer (pesos COP)  # visible solo admin; el mesero NUNCA lo ve"
         sku: "text UNIQUE nullable"
+        stock: "integer nullable  # null = no se controla stock; >=0 si se controla"
+        min_stock: "integer default 0  # umbral de alerta; relevante solo si stock no es null"
         is_active: "boolean default true"
         created_at: "timestamptz"
         updated_at: "timestamptz"
@@ -305,21 +312,21 @@ api_rest:
     - method: GET
       path: /products?category_id=
       scope: "waiter/admin"
-      response: "[{id, name, price, sku?}]  # cost solo admin"
+      response: "[{id, name, price, sku?, stock?, min_stock, is_low_stock?}]  # cost, stock y min_stock solo admin; is_low_stock solo si stock != null"
     - method: POST
       path: /products
       scope: admin
-      body: "{name, category_id, price, cost?, sku?}"
+      body: "{name, category_id, price, cost?, sku?, stock?, min_stock?}"
       response: 201
     - method: PUT
       path: /products/{id}
       scope: admin
-      body: "{name, category_id, price, cost?, sku?}"
+      body: "{name, category_id, price, cost?, sku?, stock?, min_stock?}"
       response: 200
     - method: PATCH
       path: /products/{id}
       scope: admin
-      body: "{name?, category_id?, price?, cost?, sku?, is_active?}"
+      body: "{name?, category_id?, price?, cost?, sku?, stock?, min_stock?, is_active?}"
       response: 200
     - method: DELETE
       path: /products/{id}
@@ -382,7 +389,7 @@ api_rest:
       path: /orders/{id}/pay
       scope: "waiter/admin"
       body: "{amount, method, reference?, allocations?: [{item_id, quantity}]}"
-      rule: "Dos modos: (a) parcial con allocations -> descuenta items/cantidades puntuales; (b) total sin allocations -> cubre todo el remaining y auto-asigna items pendientes. amount <= remaining. Si remaining == 0 -> paid, mesa free, paid_at=now(). Si >0 -> partially_paid, mesa occupied."
+      rule: "Dos modos: (a) parcial con allocations -> descuenta items/cantidades puntuales; (b) total sin allocations -> cubre todo el remaining y auto-asigna items pendientes. amount <= remaining. Si remaining == 0 -> paid, mesa free, paid_at=now(). Si >0 -> partially_paid, mesa occupied. Si algun producto pagado tiene stock controlado y no alcanza -> 409 (stock insuficiente, sin descontar nada)."
       response: "{payment, order, remaining}"
     - method: POST
       path: /payments/{id}/cancel
@@ -405,6 +412,11 @@ api_rest:
       scope: "waiter/admin"
       rule: "solo ordenes status=paid, paid_at del dia (TZ America/Bogota)"
       response: "{date, total, by_table: [{table_number, total}], by_product: [{name, qty, revenue}]}"
+    - method: GET
+      path: /reports/low-stock
+      scope: admin
+      rule: "productos con stock controlado (stock IS NOT NULL) y stock <= min_stock, ordenados por stock ascendente"
+      response: "[{id, name, stock, min_stock, category_name}]"
 
   users:
     - method: GET

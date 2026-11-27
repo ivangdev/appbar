@@ -16,7 +16,7 @@ info:
     Dinero: pesos colombianos (COP) como ENTEROS, sin centavos (se redondea ROUND_HALF_UP).
     cost de productos: visible SOLO para admin; el mesero solo ve price.
     WebSocket: autenticado por cookie HttpOnly access_token (jamas token en la URL).
-  version: "1.4.0"
+  version: "1.5.0"
 
 servers:
   - url: https://bar.local/v1    # cambia por tu dominio DuckDNS / real
@@ -122,7 +122,6 @@ components:
         name: { type: string }
         category_id: { type: string, format: uuid }
         price: { type: integer, format: int64, description: "pesos COP (entero)" }
-        cost: { type: integer, format: int64, description: "pesos COP; OMITIDO en respuestas para rol waiter (solo admin)" }
         sku: { type: string, nullable: true }
         is_active: { type: boolean }
 
@@ -135,6 +134,8 @@ components:
         price: { type: integer, format: int64, minimum: 0, description: "pesos COP" }
         cost: { type: integer, format: int64, minimum: 0, default: 0, description: "pesos COP (solo admin)" }
         sku: { type: string, nullable: true }
+        stock: { type: integer, nullable: true, minimum: 0, description: "stock inicial; null = no controlar" }
+        min_stock: { type: integer, minimum: 0, default: 0, description: "umbral de alerta de stock bajo" }
 
     ProductUpdate:
       type: object
@@ -144,7 +145,19 @@ components:
         price: { type: integer, format: int64, minimum: 0 }
         cost: { type: integer, format: int64, minimum: 0 }
         sku: { type: string, nullable: true }
+        stock: { type: integer, nullable: true, minimum: 0 }
+        min_stock: { type: integer, minimum: 0 }
         is_active: { type: boolean }
+
+    ProductReadAdmin:
+      allOf:
+        - { $ref: "#/components/schemas/ProductRead" }
+        - type: object
+          properties:
+            cost: { type: integer, format: int64, description: "pesos COP; solo admin" }
+            stock: { type: integer, nullable: true, description: "null = no se controla stock" }
+            min_stock: { type: integer }
+            is_low_stock: { type: boolean, nullable: true, description: "true si stock != null y stock <= min_stock" }
 
     # ---- Mesas ----
     TableRead:
@@ -309,6 +322,16 @@ components:
           type: array
           items: { $ref: "#/components/schemas/ReportByProduct" }
 
+    LowStockProduct:
+      type: object
+      required: [id, name, stock, min_stock]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        category_name: { type: string }
+        stock: { type: integer, minimum: 0 }
+        min_stock: { type: integer, minimum: 0 }
+
     # ---- Reutilizables ----
     ErrorResponse:
       type: object
@@ -323,7 +346,7 @@ components:
       description: Prohibido (rol insuficiente)
       content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
     Conflict:
-      description: "Conflicto de estado (ej: orden ya pagada, mesa ocupada)"
+      description: "Conflicto de estado (ej: orden ya pagada, mesa ocupada, stock insuficiente)"
       content: { application/json: { schema: { $ref: "#/components/schemas/ErrorResponse" } } }
     TooManyRequests:
       description: "Demasiadas solicitudes (rate limit por IP excedido, slowapi)"
@@ -538,7 +561,7 @@ paths:
 
   /orders/{id}/pay:
     post:
-      summary: "Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid y mesa free."
+      summary: "Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid y mesa free. Si un producto con stock controlado no alcanza -> 409 (sin descontar nada)."
       tags: [orders]
       security: [{ cookieAuth: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
@@ -633,6 +656,21 @@ paths:
       responses:
         "200":
           content: { application/json: { schema: { $ref: "#/components/schemas/DailyReport" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /reports/low-stock:
+    get:
+      summary: "Productos con stock controlado y bajo (admin). stock <= min_stock."
+      tags: [reports]
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LowStockProduct" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   # ----------------------------------------------------------------- Usuarios
