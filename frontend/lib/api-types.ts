@@ -634,7 +634,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid y mesa free. */
+        /** Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid y mesa free. Si un producto con stock controlado no alcanza -> 409 (sin descontar nada). */
         post: {
             parameters: {
                 query?: never;
@@ -935,6 +935,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/low-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Productos con stock controlado y bajo (admin). stock <= min_stock. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LowStockProduct"][];
+                    };
+                };
+                403: components["responses"]["Forbidden"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -1206,11 +1243,6 @@ export interface components {
              * @description pesos COP (entero)
              */
             price: number;
-            /**
-             * Format: int64
-             * @description pesos COP; OMITIDO en respuestas para rol waiter (solo admin)
-             */
-            cost?: number;
             sku?: string | null;
             is_active?: boolean;
         };
@@ -1230,6 +1262,13 @@ export interface components {
              */
             cost: number;
             sku?: string | null;
+            /** @description stock inicial; null = no controlar */
+            stock?: number | null;
+            /**
+             * @description umbral de alerta de stock bajo
+             * @default 0
+             */
+            min_stock: number;
         };
         ProductUpdate: {
             name?: string;
@@ -1240,7 +1279,21 @@ export interface components {
             /** Format: int64 */
             cost?: number;
             sku?: string | null;
+            stock?: number | null;
+            min_stock?: number;
             is_active?: boolean;
+        };
+        ProductReadAdmin: components["schemas"]["ProductRead"] & {
+            /**
+             * Format: int64
+             * @description pesos COP; solo admin
+             */
+            cost?: number;
+            /** @description null = no se controla stock */
+            stock?: number | null;
+            min_stock?: number;
+            /** @description true si stock != null y stock <= min_stock */
+            is_low_stock?: boolean | null;
         };
         TableRead: {
             /** Format: uuid */
@@ -1446,6 +1499,14 @@ export interface components {
             by_table: components["schemas"]["ReportByTable"][];
             by_product: components["schemas"]["ReportByProduct"][];
         };
+        LowStockProduct: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            category_name?: string;
+            stock: number;
+            min_stock: number;
+        };
         ErrorResponse: {
             detail?: string;
         };
@@ -1469,7 +1530,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Conflicto de estado (ej: orden ya pagada, mesa ocupada) */
+        /** @description Conflicto de estado (ej: orden ya pagada, mesa ocupada, stock insuficiente) */
         Conflict: {
             headers: {
                 [name: string]: unknown;

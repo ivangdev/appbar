@@ -6,11 +6,13 @@ import type {
   BarTable,
   Category,
   DailyReport,
+  LowStockProduct,
   Order,
   OrderItem,
   OrderPaymentInput,
   Payment,
   Product,
+  ProductAdmin,
   TokenResponse,
   User,
 } from "@/lib/types";
@@ -79,13 +81,21 @@ export const productsApi = {
         params: categoryId ? { category_id: categoryId } : {},
       })
       .then((r) => r.data),
+  listAdmin: (categoryId?: string) =>
+    http
+      .get<ProductAdmin[]>("/products", {
+        params: categoryId ? { category_id: categoryId } : {},
+      })
+      .then((r) => r.data),
   create: (body: {
     name: string;
     category_id: string;
     price: number;
     cost?: number;
     sku?: string | null;
-  }) => http.post<Product>("/products", body).then((r) => r.data),
+    stock?: number | null;
+    min_stock?: number;
+  }) => http.post<ProductAdmin>("/products", body).then((r) => r.data),
   update: (
     id: string,
     body: {
@@ -94,9 +104,11 @@ export const productsApi = {
       price?: number;
       cost?: number;
       sku?: string | null;
+      stock?: number | null;
+      min_stock?: number;
       is_active?: boolean;
     },
-  ) => http.patch<Product>(`/products/${id}`, body).then((r) => r.data),
+  ) => http.patch<ProductAdmin>(`/products/${id}`, body).then((r) => r.data),
   remove: (id: string) => http.delete(`/products/${id}`).then(() => undefined),
 };
 
@@ -127,7 +139,10 @@ export const ordersApi = {
     body: { product_id: string; quantity: number; notes?: string | null },
   ) =>
     http.post<OrderItem>(`/orders/${orderId}/items`, body).then((r) => r.data),
-  updateItem: (itemId: string, body: { quantity?: number; notes?: string | null }) =>
+  updateItem: (
+    itemId: string,
+    body: { quantity?: number; notes?: string | null },
+  ) =>
     http.patch<OrderItem>(`/orders/items/${itemId}`, body).then((r) => r.data),
   removeItem: (itemId: string) =>
     http.delete(`/orders/items/${itemId}`).then(() => undefined),
@@ -163,6 +178,8 @@ export const reportsApi = {
     http
       .get<DailyReport>("/reports/daily", { params: date ? { date } : {} })
       .then((r) => r.data),
+  lowStock: () =>
+    http.get<LowStockProduct[]>("/reports/low-stock").then((r) => r.data),
 };
 
 // ---- Usuarios ----

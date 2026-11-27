@@ -12,17 +12,19 @@ import {
   apiError,
   categoriesApi,
   productsApi,
+  reportsApi,
   tablesApi,
   usersApi,
 } from "@/lib/api";
-import type { BarTable, Category, Product, User } from "@/lib/types";
+import type { BarTable, Category, ProductAdmin, User } from "@/lib/types";
 import { formatCOP } from "@/lib/utils";
 
-type Tab = "categories" | "products" | "tables" | "users";
+type Tab = "categories" | "products" | "inventory" | "tables" | "users";
 
 const tabs: { id: Tab; label: string }[] = [
   { id: "categories", label: "Categorias" },
   { id: "products", label: "Productos" },
+  { id: "inventory", label: "Inventario" },
   { id: "tables", label: "Mesas" },
   { id: "users", label: "Usuarios" },
 ];
@@ -54,6 +56,7 @@ export default function AdminPage() {
       )}
       {tab === "categories" && <Categories onError={setError} />}
       {tab === "products" && <Products onError={setError} />}
+      {tab === "inventory" && <Inventory onError={setError} />}
       {tab === "tables" && <Tables onError={setError} />}
       {tab === "users" && <UsersTab onError={setError} />}
     </div>
@@ -134,7 +137,10 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
         </div>
 
         {data.map((c) => (
-          <div key={c.id} className="flex flex-col gap-2 border-b border-slate-100 py-2">
+          <div
+            key={c.id}
+            className="flex flex-col gap-2 border-b border-slate-100 py-2"
+          >
             {editing?.id === c.id ? (
               <div className="flex flex-wrap items-end gap-2">
                 <Input
@@ -164,7 +170,11 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
                 >
                   Guardar
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditing(null)}
+                >
                   Cancelar
                 </Button>
               </div>
@@ -172,7 +182,9 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   {c.name}
-                  <span className="text-xs text-slate-400">orden {c.sort_order}</span>
+                  <span className="text-xs text-slate-400">
+                    orden {c.sort_order}
+                  </span>
                   {!c.is_active && <Badge variant="cancelled">inactiva</Badge>}
                 </span>
                 <div className="flex gap-1">
@@ -181,7 +193,10 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
                     size="sm"
                     onClick={() => {
                       setEditing(c);
-                      setDraft({ name: c.name, sort_order: String(c.sort_order) });
+                      setDraft({
+                        name: c.name,
+                        sort_order: String(c.sort_order),
+                      });
                     }}
                   >
                     Editar
@@ -190,7 +205,10 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
                     variant="outline"
                     size="sm"
                     onClick={() =>
-                      update.mutate({ id: c.id, body: { is_active: !c.is_active } })
+                      update.mutate({
+                        id: c.id,
+                        body: { is_active: !c.is_active },
+                      })
                     }
                   >
                     {c.is_active ? "Desactivar" : "Reactivar"}
@@ -224,7 +242,7 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
   });
   const { data: products = [] } = useQuery({
     queryKey: ["products"],
-    queryFn: () => productsApi.list(),
+    queryFn: () => productsApi.listAdmin(),
   });
   const [form, setForm] = useState({
     name: "",
@@ -232,14 +250,18 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
     price: "",
     cost: "",
     sku: "",
+    stock: "",
+    min_stock: "0",
   });
-  const [editing, setEditing] = useState<Product | null>(null);
+  const [editing, setEditing] = useState<ProductAdmin | null>(null);
   const [draft, setDraft] = useState({
     name: "",
     category_id: "",
     price: "",
     cost: "",
     sku: "",
+    stock: "",
+    min_stock: "0",
   });
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["products"] });
@@ -251,9 +273,19 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
         price: Number(form.price),
         cost: form.cost ? Number(form.cost) : undefined,
         sku: form.sku || null,
+        stock: form.stock.trim() === "" ? null : Number(form.stock),
+        min_stock: Number(form.min_stock || 0),
       }),
     onSuccess: () => {
-      setForm({ name: "", category_id: "", price: "", cost: "", sku: "" });
+      setForm({
+        name: "",
+        category_id: "",
+        price: "",
+        cost: "",
+        sku: "",
+        stock: "",
+        min_stock: "0",
+      });
       onError(null);
       void invalidate();
     },
@@ -271,6 +303,8 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
         price?: number;
         cost?: number;
         sku?: string | null;
+        stock?: number | null;
+        min_stock?: number;
         is_active?: boolean;
       };
     }) => productsApi.update(id, body),
@@ -296,7 +330,7 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
         <CardTitle>Productos</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-8">
           <Input
             placeholder="Nombre"
             value={form.name}
@@ -329,7 +363,21 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
           <Input
             placeholder="SKU"
             value={form.sku}
-            onChange={(e) => setForm({ ...form, sku: e.target.value.toUpperCase() })}
+            onChange={(e) =>
+              setForm({ ...form, sku: e.target.value.toUpperCase() })
+            }
+          />
+          <Input
+            type="number"
+            placeholder="Stock (vacio = no controlar)"
+            value={form.stock}
+            onChange={(e) => setForm({ ...form, stock: e.target.value })}
+          />
+          <Input
+            type="number"
+            placeholder="Stock minimo"
+            value={form.min_stock}
+            onChange={(e) => setForm({ ...form, min_stock: e.target.value })}
           />
           <Button
             onClick={() => create.mutate()}
@@ -347,6 +395,8 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
               <th className="py-1.5">Precio</th>
               <th className="py-1.5">Costo</th>
               <th className="py-1.5">SKU</th>
+              <th className="py-1.5">Stock</th>
+              <th className="py-1.5">Min.</th>
               <th />
             </tr>
           </thead>
@@ -358,7 +408,9 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
                     <td className="py-2">
                       <Input
                         value={draft.name}
-                        onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, name: e.target.value })
+                        }
                       />
                     </td>
                     <td className="py-2">
@@ -380,21 +432,46 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
                       <Input
                         type="number"
                         value={draft.price}
-                        onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, price: e.target.value })
+                        }
                       />
                     </td>
                     <td className="py-2">
                       <Input
                         type="number"
                         value={draft.cost}
-                        onChange={(e) => setDraft({ ...draft, cost: e.target.value })}
+                        onChange={(e) =>
+                          setDraft({ ...draft, cost: e.target.value })
+                        }
                       />
                     </td>
                     <td className="py-2">
                       <Input
                         value={draft.sku}
                         onChange={(e) =>
-                          setDraft({ ...draft, sku: e.target.value.toUpperCase() })
+                          setDraft({
+                            ...draft,
+                            sku: e.target.value.toUpperCase(),
+                          })
+                        }
+                      />
+                    </td>
+                    <td className="py-2">
+                      <Input
+                        type="number"
+                        value={draft.stock}
+                        onChange={(e) =>
+                          setDraft({ ...draft, stock: e.target.value })
+                        }
+                      />
+                    </td>
+                    <td className="py-2">
+                      <Input
+                        type="number"
+                        value={draft.min_stock}
+                        onChange={(e) =>
+                          setDraft({ ...draft, min_stock: e.target.value })
                         }
                       />
                     </td>
@@ -411,6 +488,11 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
                                 price: Number(draft.price),
                                 cost: Number(draft.cost || 0),
                                 sku: draft.sku || null,
+                                stock:
+                                  draft.stock.trim() === ""
+                                    ? null
+                                    : Number(draft.stock),
+                                min_stock: Number(draft.min_stock || 0),
                               },
                             })
                           }
@@ -432,17 +514,27 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
                     <td className="py-1.5">
                       <span className="flex items-center gap-2">
                         {p.name}
-                        {!p.is_active && <Badge variant="cancelled">inactivo</Badge>}
+                        {!p.is_active && (
+                          <Badge variant="cancelled">inactivo</Badge>
+                        )}
+                        {p.is_low_stock && (
+                          <Badge variant="destructive">bajo</Badge>
+                        )}
                       </span>
                     </td>
                     <td className="py-1.5 text-slate-500">
-                      {categories.find((c) => c.id === p.category_id)?.name ?? "—"}
+                      {categories.find((c) => c.id === p.category_id)?.name ??
+                        "—"}
                     </td>
                     <td className="py-1.5">{formatCOP(p.price)}</td>
                     <td className="py-1.5">
                       {p.cost != null ? formatCOP(p.cost) : "—"}
                     </td>
                     <td className="py-1.5 text-slate-500">{p.sku ?? "—"}</td>
+                    <td className="py-1.5 text-slate-500">
+                      {p.stock != null ? p.stock : "—"}
+                    </td>
+                    <td className="py-1.5 text-slate-500">{p.min_stock}</td>
                     <td className="py-1.5 text-right">
                       <div className="flex justify-end gap-1">
                         <Button
@@ -456,6 +548,8 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
                               price: String(p.price),
                               cost: String(p.cost ?? 0),
                               sku: p.sku ?? "",
+                              stock: p.stock != null ? String(p.stock) : "",
+                              min_stock: String(p.min_stock ?? 0),
                             });
                           }}
                         >
@@ -492,6 +586,54 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
             ))}
           </tbody>
         </table>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Inventory({ onError }: { onError: (e: string | null) => void }) {
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["low-stock"],
+    queryFn: () => reportsApi.lowStock(),
+    meta: {
+      onError: (e: Error) => onError(apiError(e)),
+    },
+  });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Alertas de stock bajo</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {isLoading ? (
+          <p className="text-sm text-slate-500">Cargando...</p>
+        ) : data.length === 0 ? (
+          <p className="text-sm text-green-600">
+            No hay productos con stock bajo.
+          </p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-left text-slate-500">
+                <th className="py-1.5">Producto</th>
+                <th className="py-1.5">Categoria</th>
+                <th className="py-1.5">Stock</th>
+                <th className="py-1.5">Minimo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((p) => (
+                <tr key={p.id} className="border-b border-slate-100">
+                  <td className="py-1.5 font-medium">{p.name}</td>
+                  <td className="py-1.5 text-slate-500">{p.category_name}</td>
+                  <td className="py-1.5 text-red-600">{p.stock}</td>
+                  <td className="py-1.5 text-slate-500">{p.min_stock}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </CardContent>
     </Card>
   );
@@ -582,7 +724,11 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
                 >
                   Guardar
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditing(null)}
+                >
                   Cancelar
                 </Button>
               </div>
@@ -590,7 +736,9 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
               <>
                 <span>
                   Mesa {t.table_number}{" "}
-                  {t.label && <span className="text-slate-500">· {t.label}</span>}
+                  {t.label && (
+                    <span className="text-slate-500">· {t.label}</span>
+                  )}
                   <Badge className="ml-2" variant={t.status}>
                     {t.status === "free" ? "libre" : "ocupada"}
                   </Badge>
@@ -742,7 +890,9 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
                   className="max-w-56"
                   type="email"
                   value={draft.email}
-                  onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, email: e.target.value })
+                  }
                 />
                 <Select
                   className="max-w-32"
@@ -758,7 +908,9 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
                   type="password"
                   placeholder="Nueva password (opcional)"
                   value={draft.password}
-                  onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                  onChange={(e) =>
+                    setDraft({ ...draft, password: e.target.value })
+                  }
                 />
                 <Button
                   size="sm"
@@ -776,7 +928,11 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
                 >
                   Guardar
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditing(null)}
+                >
                   Cancelar
                 </Button>
               </div>
@@ -813,7 +969,10 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
                     variant="outline"
                     size="sm"
                     onClick={() =>
-                      update.mutate({ id: u.id, body: { is_active: !u.is_active } })
+                      update.mutate({
+                        id: u.id,
+                        body: { is_active: !u.is_active },
+                      })
                     }
                   >
                     {u.is_active ? "Desactivar" : "Activar"}

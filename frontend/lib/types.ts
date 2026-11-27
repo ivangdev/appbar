@@ -12,6 +12,8 @@ export type User = Schemas["UserRead"];
 
 export type Category = Schemas["CategoryRead"];
 export type Product = Schemas["ProductRead"];
+export type ProductAdmin = Schemas["ProductReadAdmin"];
+export type LowStockProduct = Schemas["LowStockProduct"];
 
 export type TableStatus = Schemas["TableRead"]["status"];
 export type BarTable = Schemas["TableRead"];
