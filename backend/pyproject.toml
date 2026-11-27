@@ -25,6 +25,11 @@ dependencies = [
     "pyjwt>=2.9",
     "email-validator>=2.2",
     "slowapi>=0.1.0",
+    # Pins de seguridad: fuerzan versiones sin CVE de dependencias transitivas
+    # (auditadas con `pip-audit` en CI y localmente).
+    "certifi>=2026.10.18",       # PYSEC-2026-4320
+    "dnspython>=2.9.2",          # CVE-2026-128089 (via email-validator)
+    "opentelemetry-api>=1.45.2", # CVE-2026-126360 (via fastapi)
 ]
 
 [project.optional-dependencies]

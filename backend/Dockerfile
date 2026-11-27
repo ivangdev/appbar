@@ -26,6 +26,10 @@ RUN pip install --upgrade pip && pip install .
 COPY alembic.ini ./
 COPY alembic ./alembic
 
+# Ejecutar como usuario sin privilegios (endurecimiento DS-0002: nunca root).
+RUN useradd --create-home --shell /usr/sbin/nologin --uid 10001 posbar
+USER posbar
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
