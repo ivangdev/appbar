@@ -1,0 +1,14 @@
+# Configuración de gitleaks para el repo POS Bar.
+# Los valores listados en `allowlist.regexes` son credenciales EFÍMERAS de
+# tests y de CI del propio proyecto (nunca secretos de producción). Se listan
+# aquí de forma literal para que gitleaks no los marque como fugas, también en
+# el historial de git.
+[allowlist]
+description = "Credenciales de prueba/CI del propio repo (no son secretos reales)"
+regexes = [
+  '''clave-bd-segura-123''',
+  '''clave-admin-segura-123''',
+  '''ci-admin-password-123''',
+  '''ci-secret-0123456789abcdef0123456789abcdef''',
+  '''pos_pass''',
+]
