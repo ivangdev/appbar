@@ -12,7 +12,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -250,6 +250,28 @@ def delete_item(item_id: uuid.UUID, db: DbSession, _user: CurrentUser) -> None:
     emit_order_events("order_updated", order)
 
 
+def _deduct_stock(db: Session, planned: list[tuple[OrderItem, int]]) -> None:
+    """Descuenta stock de forma atomica; falla con 409 si no alcanza.
+
+    Usa UPDATE ... WHERE stock >= qty para evitar carreras entre ordenes
+    distintas que paguen el mismo producto simultaneamente.
+    """
+    for item, qty in planned:
+        product = item.product
+        if product.stock is None:
+            continue
+        result = db.execute(
+            update(Product)
+            .where(Product.id == product.id, Product.stock >= qty)
+            .values(stock=Product.stock - qty)
+        )
+        if result.rowcount == 0:  # type: ignore[attr-defined]
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Stock insuficiente de {product.name}",
+            )
+
+
 @router.post("/{id}/pay", response_model=PaymentResult)
 @limiter.limit(WRITE_RATE_LIMIT)
 def pay_order(
@@ -314,6 +336,8 @@ def pay_order(
         ]
         if not planned:
             raise HTTPException(status.HTTP_409_CONFLICT, "No hay items pendientes de pago")
+
+    _deduct_stock(db, planned)
 
     payment = Payment(
         amount=payload.amount,

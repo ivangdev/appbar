@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 
 from pydantic import BaseModel, Field
 
@@ -29,3 +30,13 @@ class DailyReport(BaseModel):
     total: int
     by_table: list[ReportByTable] = Field(default_factory=list)
     by_product: list[ReportByProduct] = Field(default_factory=list)
+
+
+class LowStockProduct(BaseModel):
+    """Producto con stock controlado y stock bajo (<= min_stock)."""
+
+    id: uuid.UUID
+    name: str
+    category_name: str
+    stock: int
+    min_stock: int

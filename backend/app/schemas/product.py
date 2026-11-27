@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 
 class ProductCreate(BaseModel):
@@ -44,9 +44,23 @@ class ProductCreate(BaseModel):
         description="SKU único del producto (formato: mayúsculas, números, guión, underline)",
     )
 
+    stock: int | None = Field(
+        default=None,
+        ge=0,
+        le=10_000_000,
+        description="Stock actual. null = no se controla stock para este producto",
+    )
+
+    min_stock: int = Field(
+        default=0,
+        ge=0,
+        le=10_000_000,
+        description="Umbral de alerta de stock bajo (solo relevante si stock != null)",
+    )
+
 
 class ProductRead(BaseModel):
-    """Producto visible para el mesero (SIN cost)."""
+    """Producto visible para el mesero (SIN cost, SIN stock)."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -61,7 +75,7 @@ class ProductRead(BaseModel):
 class ProductUpdate(BaseModel):
     """Actualizacion parcial de un producto (solo admin).
 
-    Permite editar precio/costo/SKU, mover de categoria y reactivar
+    Permite editar precio/costo/SKU/stock, mover de categoria y reactivar
     (is_active=True) un producto con soft-delete.
     """
 
@@ -70,10 +84,27 @@ class ProductUpdate(BaseModel):
     price: int | None = Field(default=None, ge=0, le=10_000_000)
     cost: int | None = Field(default=None, ge=0, le=10_000_000)
     sku: str | None = Field(default=None, max_length=64, pattern=r"^[A-Z0-9_-]+$")
+    stock: int | None = Field(
+        default=None,
+        ge=0,
+        le=10_000_000,
+        description="null = no controlar stock",
+    )
+    min_stock: int | None = Field(default=None, ge=0, le=10_000_000)
     is_active: bool | None = None
 
 
 class ProductReadAdmin(ProductRead):
-    """Producto visible para el admin (incluye cost)."""
+    """Producto visible para el admin (incluye cost, stock y alerta)."""
 
     cost: int
+    stock: int | None
+    min_stock: int
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def is_low_stock(self) -> bool | None:
+        """True si el stock esta controlado y bajo del minimo."""
+        if self.stock is None:
+            return None
+        return self.stock <= self.min_stock

@@ -76,6 +76,8 @@ def create_product(payload: ProductCreate, db: DbSession, _user: AdminUser) -> P
         price=payload.price,
         cost=payload.cost,
         sku=payload.sku,
+        stock=payload.stock,
+        min_stock=payload.min_stock,
     )
     db.add(product)
     db.commit()
@@ -108,6 +110,8 @@ def update_product(
     product.price = payload.price
     product.cost = payload.cost
     product.sku = payload.sku
+    product.stock = payload.stock
+    product.min_stock = payload.min_stock
     db.commit()
     db.refresh(product)
     return product
@@ -143,6 +147,10 @@ def patch_product(
         product.cost = payload.cost
     if "sku" in payload.model_fields_set:
         product.sku = payload.sku
+    if "stock" in payload.model_fields_set:
+        product.stock = payload.stock
+    if payload.min_stock is not None:
+        product.min_stock = payload.min_stock
     if payload.is_active is not None:
         product.is_active = payload.is_active
 

@@ -11,12 +11,14 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.db import get_db
 from app.models.order import OrderItem
 from app.models.payment import Payment
+from app.models.product import Product
 from app.models.user import User
 from app.schemas.order import OrderRead, PaymentCancelResponse
 from app.services.orders import (
@@ -30,6 +32,19 @@ router = APIRouter(prefix="/payments", tags=["payments"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DbSession = Annotated[Session, Depends(get_db)]
+
+
+def _restore_stock(db: Session, payment: Payment) -> None:
+    """Restaura el stock al anular un pago (solo productos con stock controlado)."""
+    for allocation in payment.allocations:
+        product = allocation.order_item.product
+        if product.stock is None:
+            continue
+        db.execute(
+            update(Product)
+            .where(Product.id == product.id)
+            .values(stock=Product.stock + allocation.quantity)
+        )
 
 
 @router.post("/{id}/cancel", response_model=PaymentCancelResponse)
@@ -54,6 +69,8 @@ def cancel_payment(
         item = db.get(OrderItem, allocation.order_item_id)
         if item is not None:
             item.paid_quantity -= allocation.quantity
+
+    _restore_stock(db, payment)
 
     payment.cancelled_at = dt.datetime.now(dt.UTC)
     payment.cancelled_by = user.id

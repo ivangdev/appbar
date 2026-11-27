@@ -28,6 +28,8 @@ class Product(TimestampMixin, Base):
     price: Mapped[int] = mapped_column(Integer, nullable=False)
     cost: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     sku: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    stock: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    min_stock: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     is_active: Mapped[bool] = mapped_column(nullable=False, server_default=text("true"))
 
     category: Mapped[Category] = relationship(back_populates="products")
@@ -35,4 +37,6 @@ class Product(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("price >= 0", name="ck_products_price"),
         CheckConstraint("cost >= 0", name="ck_products_cost"),
+        CheckConstraint("stock IS NULL OR stock >= 0", name="ck_products_stock"),
+        CheckConstraint("min_stock >= 0", name="ck_products_min_stock"),
     )

@@ -7,6 +7,7 @@ en estado `paid`.
 from __future__ import annotations
 
 import datetime as dt
+import typing
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
@@ -14,18 +15,22 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_role
 from app.core.constants import READ_ONLY_RATE_LIMIT
 from app.core.db import get_db
 from app.core.rate_limit import limiter
+from app.models.category import Category
+from app.models.enums import UserRole
 from app.models.order import Order
+from app.models.product import Product
 from app.models.user import User
-from app.schemas.report import DailyReport, ReportByProduct, ReportByTable
+from app.schemas.report import DailyReport, LowStockProduct, ReportByProduct, ReportByTable
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DbSession = Annotated[Session, Depends(get_db)]
+AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
 
 BOGOTA = ZoneInfo("America/Bogota")
 
@@ -77,3 +82,30 @@ def daily_report(
             for name, values in sorted(by_product.items(), key=lambda kv: -kv[1][1])
         ],
     )
+
+
+@router.get("/low-stock", response_model=list[LowStockProduct])
+@limiter.limit(READ_ONLY_RATE_LIMIT)
+def low_stock_report(
+    request: Request,
+    db: DbSession,
+    _admin: AdminUser,
+) -> list[LowStockProduct]:
+    """Productos con stock controlado (stock IS NOT NULL) y stock <= min_stock."""
+    rows = db.execute(
+        select(Product, Category.name.label("category_name"))
+        .join(Category, Product.category_id == Category.id)
+        .where(Product.stock != None, Product.stock <= Product.min_stock)  # noqa: E711
+        .order_by(Product.stock.asc(), Product.name.asc())
+    ).all()
+
+    return [
+        LowStockProduct(
+            id=product.id,
+            name=product.name,
+            category_name=category_name,
+            stock=typing.cast(int, product.stock),
+            min_stock=product.min_stock,
+        )
+        for product, category_name in rows
+    ]
