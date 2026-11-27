@@ -1,6 +1,6 @@
 # ✅ POS Bar — Plan de trabajo incremental (specs-first)
 
-Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4.0).
+Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5.0).
 
 ## Decisiones cerradas (specs v1.4)
 - [x] Pago cancelado = **soft-cancel auditado** (`cancelled_at`/`cancelled_by`); no suma a `amount_paid`.
@@ -149,11 +149,25 @@ Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4
 - [x] Acceso VPS documentado: VPN `192.168.80.17`, firewall y TLS con IP privada.
 - [x] Specs sincronizadas: PDR 1.4, OpenAPI 1.4.0, FastAPI 1.4.0, `api-types.ts` regenerado.
 
+## Fase 9 — Inventario simple (post-MVP v1.5)
+- [x] Specs actualizadas: `PDR.yaml` v1.5 + `openapi.yaml` v1.5.0.
+- [x] Migración `35e543c91680`: `products.stock` (nullable) + `products.min_stock`.
+- [x] Modelo `Product` con `stock`/`min_stock` y constraints `>= 0`.
+- [x] Schemas `ProductCreate`/`ProductUpdate`/`ProductReadAdmin` incluyen stock y alerta `is_low_stock`.
+- [x] Endpoints de productos permiten editar stock y min_stock (admin); el mesero no los ve.
+- [x] Descuento automático de stock al cobrar (`_deduct_stock` con `UPDATE ... WHERE stock >= qty`).
+- [x] Restauración de stock al cancelar un pago.
+- [x] `409 Conflict` si no hay stock suficiente (sin descontar parcialmente).
+- [x] `GET /reports/low-stock` (admin) con productos `stock <= min_stock`.
+- [x] Tests backend: `test_inventory.py` (8) + test de concurrencia de stock.
+- [x] Frontend: pestaña "Inventario" con alertas, campos stock/min_stock en admin, regeneración de `api-types.ts`.
+- [x] `ruff` + `mypy --strict` + `pytest` (90) + frontend lint/build/vitest OK.
+
 ## Estado de validación continua
-- [x] `openapi.yaml` válido + `api-types.ts` regenerado sin diff (v1.4.0)
+- [x] `openapi.yaml` válido + `api-types.ts` regenerado sin diff (v1.5.0)
 - [x] Migraciones alineadas al `PDR.yaml` (spec-driven), aplicadas desde cero en CI/local
-- [x] 74 tests backend pasando (`pytest tests/ -q`) contra PostgreSQL 16
-- [x] Frontend construye y pasa lint + tsc + vitest (11 tests)
+- [x] 90 tests backend pasando (`pytest tests/ -q`) contra PostgreSQL 16
+- [x] Frontend construye y pasa lint + tsc + vitest (21 tests)
 - [x] E2E 10/10 (escritorio + móvil) y auditoría de producción sin vulnerabilidades
 
 ## Cierre operativo (post-v1.0.0) — en curso
@@ -168,7 +182,7 @@ Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4
       backup+restore probado en BD temporal (9 tablas), cron de backups
       instalado, estrategia de URL documentada (Quick Tunnel ahora, túnel
       nombrado con el dominio del cliente).
-- [x] **Fase 3 — Hardening y auditoría** (2026-11-27, en curso):
+- [x] **Fase 3 — Hardening y auditoría** (2026-11-27):
   - [x] Dependencias sin CVE: `pip-audit` = 0 (pins de certifi/dnspython/
         opentelemetry), `npm audit` = 0 (fix), `trivy` = 0 HIGH/CRITICAL.
   - [x] `gitleaks` = 0 (con `.gitleaks.toml` para fixtures de tests/CI).
@@ -177,6 +191,10 @@ Fuente de verdad: `specs/PDR.yaml` (v1.4). Spec REST: `specs/openapi.yaml` (v1.4
   - [x] Tests nuevos: cookies de sesión, migraciones upgrade/downgrade,
         doble pago concurrente. Backend 80 tests.
   - [x] Job `security` en CI (gitleaks, pip-audit, trivy).
+- [x] **Fase 4 — Inventario simple** (2026-11-27, post-MVP):
+  - [x] Stock por producto (nullable), alerta de mínimo, descuento al cobrar,
+        restauración al cancelar pago, reporte de stock bajo.
+  - [x] Tests backend 90, frontend lint/build/vitest OK.
   - [ ] Aceptación con el cliente (`docs/ACEPTACION.md`) y smoke autenticado
         contra producción (requiere password de admin real).
 
