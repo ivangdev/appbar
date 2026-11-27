@@ -38,6 +38,7 @@ from app.services.orders import (
     active_order_for_table,
     apply_payment_state,
     emit_order_events,
+    order_for_update,
     recalc_order,
     remaining_of,
 )
@@ -259,7 +260,9 @@ def pay_order(
     user: CurrentUser,
 ) -> PaymentResult:
     """Registra un pago parcial (con allocations) o total (sin allocations)."""
-    order = _get_active_or_404(db, id)
+    order = order_for_update(db, id)
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Orden no encontrada")
     if order.status not in ACTIVE_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "La orden no esta activa")
 

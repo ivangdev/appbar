@@ -19,7 +19,12 @@ from app.models.order import OrderItem
 from app.models.payment import Payment
 from app.models.user import User
 from app.schemas.order import OrderRead, PaymentCancelResponse
-from app.services.orders import apply_payment_state, emit_order_events, remaining_of
+from app.services.orders import (
+    apply_payment_state,
+    emit_order_events,
+    order_for_update,
+    remaining_of,
+)
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 
@@ -40,7 +45,9 @@ def cancel_payment(
     if payment.cancelled_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "El pago ya esta cancelado")
 
-    order = payment.order
+    order = order_for_update(db, payment.order_id)
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Orden no encontrada")
     amount = payment.amount
 
     for allocation in payment.allocations:

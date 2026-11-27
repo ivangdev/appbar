@@ -83,6 +83,23 @@ def active_order_for_table(db: Session, table_id: object) -> Order | None:
     return db.scalar(stmt)
 
 
+def order_for_update(db: Session, order_id: object) -> Order | None:
+    """Carga la orden con bloqueo de fila (``SELECT ... FOR UPDATE``).
+
+    Serializa las mutaciones de dinero sobre una misma orden (pagos y
+    cancelaciones de pago) para que dos solicitudes concurrentes no puedan
+    sobrepagar: la segunda queda bloqueada hasta que la primera hace commit y
+    entonces lee el ``remaining`` actualizado.
+    """
+    stmt = (
+        select(Order)
+        .where(Order.id == order_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return db.scalar(stmt)
+
+
 def order_event(event_type: str, order: Order) -> dict[str, object]:
     """Payload WebSocket con el estado de la orden y su mesa."""
     table = order.table
