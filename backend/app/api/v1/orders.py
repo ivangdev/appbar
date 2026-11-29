@@ -372,6 +372,12 @@ def pay_order(
         item.paid_quantity += qty
 
     apply_payment_state(order, order.table)
+    # Flush + refresh: asegura ids de allocaciones generados por la BD
+    # (server_default) antes de validar el schema. Un solo commit mantiene la
+    # clave de idempotencia en la misma transaccion del pago.
+    db.flush()
+    db.refresh(payment)
+    db.refresh(order)
 
     result = PaymentResult(
         payment=PaymentRead.model_validate(payment),
@@ -390,8 +396,6 @@ def pay_order(
         )
 
     db.commit()
-    db.refresh(payment)
-    db.refresh(order)
     emit_order_events("payment_made", order)
     if order.status == "paid":
         emit_order_events("order_paid", order)

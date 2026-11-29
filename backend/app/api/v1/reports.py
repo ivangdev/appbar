@@ -18,13 +18,21 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_role
 from app.core.constants import READ_ONLY_RATE_LIMIT
 from app.core.db import get_db
+from app.core.errors import DomainError
 from app.core.rate_limit import limiter
 from app.models.category import Category
 from app.models.enums import UserRole
 from app.models.order import Order
 from app.models.product import Product
 from app.models.user import User
-from app.schemas.report import DailyReport, LowStockProduct, ReportByProduct, ReportByTable
+from app.schemas.report import (
+    AnalyticsReport,
+    DailyReport,
+    LowStockProduct,
+    ReportByProduct,
+    ReportByTable,
+)
+from app.services.analytics import build_analytics
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -109,3 +117,35 @@ def low_stock_report(
         )
         for product, category_name in rows
     ]
+
+
+@router.get("/analytics", response_model=AnalyticsReport)
+@limiter.limit(READ_ONLY_RATE_LIMIT)
+def analytics_report(
+    request: Request,
+    user: CurrentUser,
+    db: DbSession,
+    from_: Annotated[dt.date | None, Query(alias="from")] = None,
+    to: Annotated[dt.date | None, Query()] = None,
+) -> AnalyticsReport:
+    """Analitica del rango (admin + mesero). Costos/margen solo para admin.
+
+    Por defecto: ultimos 30 dias (inclusive, TZ America/Bogota).
+    """
+    today = dt.datetime.now(BOGOTA).date()
+    to_date = to or today
+    from_date = from_ or (to_date - dt.timedelta(days=29))
+
+    if from_date > to_date:
+        raise DomainError(
+            code="validation_error",
+            detail="La fecha inicial no puede ser mayor a la final",
+            status_code=422,
+        )
+
+    return build_analytics(
+        db,
+        from_date=from_date,
+        to_date=to_date,
+        include_costs=user.role == UserRole.ADMIN.value,
+    )
