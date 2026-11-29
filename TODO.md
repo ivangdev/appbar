@@ -161,12 +161,12 @@ Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5
 - [x] `GET /reports/low-stock` (admin) con productos `stock <= min_stock`.
 - [x] Tests backend: `test_inventory.py` (8) + test de concurrencia de stock.
 - [x] Frontend: pestaña "Inventario" con alertas, campos stock/min_stock en admin, regeneración de `api-types.ts`.
-- [x] `ruff` + `mypy --strict` + `pytest` (90) + frontend lint/build/vitest OK.
+- [x] `ruff` + `mypy --strict` + `pytest` (89) + frontend lint/build/vitest OK.
 
 ## Estado de validación continua
 - [x] `openapi.yaml` válido + `api-types.ts` regenerado sin diff (v1.5.0)
 - [x] Migraciones alineadas al `PDR.yaml` (spec-driven), aplicadas desde cero en CI/local
-- [x] 90 tests backend pasando (`pytest tests/ -q`) contra PostgreSQL 16
+- [x] 89 tests backend pasando (`pytest tests/ -q`) contra PostgreSQL 16
 - [x] Frontend construye y pasa lint + tsc + vitest (21 tests)
 - [x] E2E 10/10 (escritorio + móvil) y auditoría de producción sin vulnerabilidades
 
@@ -194,7 +194,7 @@ Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5
 - [x] **Fase 4 — Inventario simple** (2026-11-27, post-MVP):
   - [x] Stock por producto (nullable), alerta de mínimo, descuento al cobrar,
         restauración al cancelar pago, reporte de stock bajo.
-  - [x] Tests backend 90, frontend lint/build/vitest OK.
+  - [x] Tests backend 89, frontend lint/build/vitest OK.
   - [ ] **Pendiente manual:** desplegar v1.5.0 en el VPS (`git pull` +
         `docker compose up --build -d`, ver `DEPLOY.md` §5).
   - [ ] Aceptación con el cliente (`docs/ACEPTACION.md`) y smoke autenticado

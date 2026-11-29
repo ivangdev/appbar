@@ -18,7 +18,7 @@ Inventario simple (post-MVP).
   última unidad).
 
 ### Verificado
-- 90 tests backend, 21 tests frontend, 10 E2E (escritorio + móvil).
+- 89 tests backend, 21 tests frontend, 10 E2E (escritorio + móvil).
 - `ruff`, `ruff format`, `mypy --strict`, `eslint`, `tsc --noEmit`, `next build`.
 - `pip-audit` = 0, `npm audit --omit=dev` = 0, `gitleaks` = 0.
 
