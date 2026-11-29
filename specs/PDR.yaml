@@ -556,6 +556,23 @@ testing:
     steps: "lint, test, build, contract"
 
 # -----------------------------------------------------------------------------
+# UX/UI no funcional (responsive + tema)
+# -----------------------------------------------------------------------------
+ux_ui:
+  responsive:
+    target_breakpoints: [360, 390, 768, 1024, 1280]
+    min_tap_target_px: 44
+    nav: "colapsar en movil (iconos o menu) sin generar scroll horizontal"
+    tables: "admin y reportes deben permitir scroll horizontal o reflow a cards"
+    order_flow: "botones de cantidad/pago >= 44px y clickeables sin force click en E2E"
+  theme:
+    modes: [light, dark, system]
+    persistence: "localStorage"
+    fouc_prevention: "script inline en <html> para aplicar clase .dark antes del primer render"
+    tokens: "CSS custom properties via @theme; sin colores hardcodeados en componentes"
+    contrast: "WCAG AA minimo"
+
+# -----------------------------------------------------------------------------
 # Estructura propuesta del proyecto
 # -----------------------------------------------------------------------------
 project_structure:
