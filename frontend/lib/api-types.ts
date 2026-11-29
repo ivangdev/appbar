@@ -1288,12 +1288,12 @@ export interface components {
              * Format: int64
              * @description pesos COP; solo admin
              */
-            cost?: number;
+            cost: number;
             /** @description null = no se controla stock */
-            stock?: number | null;
-            min_stock?: number;
+            stock: number | null;
+            min_stock: number;
             /** @description true si stock != null y stock <= min_stock */
-            is_low_stock?: boolean | null;
+            is_low_stock: boolean | null;
         };
         TableRead: {
             /** Format: uuid */

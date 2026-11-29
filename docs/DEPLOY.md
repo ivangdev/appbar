@@ -139,7 +139,7 @@ pero **no es una dirección permanente**. Para una URL fija sin tocar el router,
 hay que usar un túnel nombrado de Cloudflare con un dominio propio (de pago) o
 abrir los puertos 80/443 en el router y usar el dominio gratuito DuckDNS.
 
-### 3.2. Túnel nombrado con el dominio del cliente (plan definitivo)
+## 3.2. Túnel nombrado con el dominio del cliente (plan definitivo)
 
 Cuando el cliente consiga dominio, migrar el Quick Tunnel a un **túnel nombrado**
 de Cloudflare. Ventajas: URL estable con HTTPS de Cloudflare, sin abrir puertos,
@@ -363,9 +363,9 @@ Recomendaciones:
 ## 11. Checklist de producción
 
 - [ ] VPN conectada y acceso verificado a `192.168.80.17`
-- [ ] Router redirigiendo 80 y 443 al VPS
-- [ ] Dominio gratuito apuntando a `186.144.148.182` y certificado válido
-- [ ] Sin puertos 5432/8000/3000 publicados (`docker compose ps`)
+- [ ] Túnel de Cloudflare activo (Quick Tunnel vigente o nombrado con dominio)
+- [ ] URL pública verificada desde datos móviles (sin VPN)
+- [ ] Sin puertos del router abiertos; BD/backend/frontend no publicados en la WAN
 - [ ] `APP_ENV=production`, `COOKIE_SECURE=True`, `SEED_DEMO_USERS=False`
 - [ ] `JWT_SECRET` y `POSTGRES_PASSWORD` aleatorios y guardados fuera del repo
 - [ ] Password del admin inicial cambiada tras el primer login

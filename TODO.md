@@ -147,9 +147,9 @@ Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5
 - [x] Scripts `infra/backup.sh` / `restore.sh` verificados con un backup/restore real.
 - [x] Dependencias: `shadcn` a dev, axios/vitest/vite actualizados; `npm audit --omit=dev` = 0.
 - [x] Acceso VPS documentado: VPN `192.168.80.17`, firewall y TLS con IP privada.
-- [x] Specs sincronizadas: PDR 1.4, OpenAPI 1.4.0, FastAPI 1.4.0, `api-types.ts` regenerado.
+- [x] Specs sincronizadas: PDR 1.5, OpenAPI 1.5.0, FastAPI 1.5.0, `api-types.ts` regenerado.
 
-## Fase 9 — Inventario simple (post-MVP v1.5)
+## Fase 4 (post-MVP) — Inventario simple v1.5
 - [x] Specs actualizadas: `PDR.yaml` v1.5 + `openapi.yaml` v1.5.0.
 - [x] Migración `35e543c91680`: `products.stock` (nullable) + `products.min_stock`.
 - [x] Modelo `Product` con `stock`/`min_stock` y constraints `>= 0`.

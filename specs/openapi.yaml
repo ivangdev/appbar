@@ -153,6 +153,7 @@ components:
       allOf:
         - { $ref: "#/components/schemas/ProductRead" }
         - type: object
+          required: [cost, stock, min_stock, is_low_stock]
           properties:
             cost: { type: integer, format: int64, description: "pesos COP; solo admin" }
             stock: { type: integer, nullable: true, description: "null = no se controla stock" }

@@ -14,12 +14,13 @@
 
 > Una aplicación web simple y rápida que permite al mesero tomar órdenes en
 > tiempo real, cerrar cuentas y registrar pagos. El administrador controla
-> catálogo de productos, mesas y ve reportes de ventas del día.
+> catálogo de productos, stock, mesas y ve reportes de ventas del día.
 
 - **Plataforma**: Web (accesible desde cualquier navegador).
 - **Login obligatorio** para admin y meseros.
 - **Sin IVA / sin descuentos** (simplicidad operativa del bar).
-- **Preparado para futuro** control de stock (no incluido en esta fase).
+- **Control de stock simple**: stock por producto con alerta de mínimo; se
+  descuenta al cobrar y se devuelve si se anula el pago (opcional por producto).
 - **Sin impresión física** — todo se registra en la app.
 - **Pagos parciales** — el mesero cobra acumulando abonos hasta cerrar la cuenta.
 
@@ -29,7 +30,7 @@
 
 | Rol | Qué puede hacer | Icono |
 |---|---|---|
-| **Administrador** | Gestionar usuarios, categorías, productos, mesas y reportes. | 👑 |
+| **Administrador** | Gestionar usuarios, categorías, productos, stock, mesas y reportes. | 👑 |
 | **Mesero** | Abrir/cerrar órdenes, agregar productos, cobrar abonos, ver corte del día. | 🤝 |
 
 ---
@@ -141,10 +142,11 @@ Ejemplo visual:
 
 | Fase | Qué incluye |
 |---|---|
-| **MVP (actual)** | Login, mesas, órdenes, abonos parciales, corte del día |
-| **F1** | Control de inventario (stock, recetas) |
-| **F2** | Pantalla de cocina / preparación |
-| **F3** | Propinas, anulaciones con permiso |
+| **v1.0 MVP** | Login, mesas, órdenes, abonos parciales, corte del día |
+| **v1.5 (actual)** | Inventario simple: stock por producto, mínimo y alertas |
+| **F1 (futuro)** | Recetas / control de inventario avanzado |
+| **F2 (futuro)** | Pantalla de cocina / preparación |
+| **F3 (futuro)** | Propinas, anulaciones con permiso |
 
 ---
 
@@ -158,11 +160,13 @@ Ejemplo visual:
 - Historial de órdenes del día.
 - Corte del día (para admin y meseros) con exportación CSV.
 - Login para admin y meseros, con reset de contraseña por admin.
+- Control de stock simple (opcional): descuento al cobrar, devolución al anular y
+  alerta de stock bajo para el admin.
 
 ### No incluye (ahora)
 - Impuestos (IVA).
 - Descuentos.
-- Control de stock.
+- Recetas / control de inventario avanzado.
 - No se imprimen recibos físicos.
 
 ---
@@ -174,8 +178,10 @@ Ejemplo visual:
 | `README.md` | Inicio rápido, scripts y reglas de negocio |
 | `docs/CLIENT_SPEC.md` | Este documento (para cliente) |
 | `docs/DEPLOY.md` | Despliegue, backups y checklist de producción |
-| `specs/PDR.yaml` | Especificación técnica maestra (v1.4) |
-| `specs/openapi.yaml` | Spec API REST (v1.4.0) |
+| `docs/OPERACION.md` | Runbook diario para el personal del bar |
+| `docs/ACEPTACION.md` | Checklist de pruebas para firma del cliente |
+| `specs/PDR.yaml` | Especificación técnica maestra (v1.5) |
+| `specs/openapi.yaml` | Spec API REST (v1.5.0) |
 | `AGENTS.md` | Convenciones del repo |
 
 ---

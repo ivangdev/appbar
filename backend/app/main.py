@@ -40,7 +40,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="POS Bar API", version="1.4.0", lifespan=lifespan)
+app = FastAPI(title="POS Bar API", version="1.5.0", lifespan=lifespan)
 
 # Rate limiting (slowapi): estado + manejador de error 429.
 app.state.limiter = limiter
