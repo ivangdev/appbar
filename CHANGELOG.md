@@ -2,6 +2,30 @@
 
 Todas las versiones relevantes del POS Bar. Formato basado en *Keep a Changelog*.
 
+## [1.5.1] — 2026-11-29
+
+UX/UI: responsive, modo oscuro y tokens semánticos.
+
+### Agregado
+- Sección `ux_ui` en `specs/PDR.yaml` con requisitos de responsive, tema y contraste.
+- Store de tema (`light` / `dark` / `system`) con persistencia en `localStorage` y script
+  inline anti-FOUC.
+- Toggle de tema Sol/Luna en el Nav (escritorio y móvil).
+- Nav colapsable: drawer en móvil, iconos en tablet, icono+texto en escritorio.
+- Tablas de Admin, Reportes e Inventario envueltas en scroll horizontal para móvil.
+- Tap targets ≥ 44 px en botones de cantidad, pago y cierre de orden.
+- Tests E2E de tema (desktop + móvil) y de responsive (nav móvil, scroll de tablas,
+  tap targets).
+
+### Cambiado
+- Migración completa de colores hardcodeados (`slate-*`, `red-*`, `green-*`, etc.)
+  a tokens semánticos de Tailwind v4 (`bg-card`, `text-muted-foreground`, etc.).
+- `components/ui/card.tsx` y `badge.tsx` ahora heredan el tema oscuro.
+
+### Verificado
+- 89 tests backend, 29 tests frontend, 15 E2E (escritorio + móvil), 3 skipped por diseño.
+- `ruff`, `ruff format`, `mypy --strict`, `eslint`, `tsc --noEmit`, `next build`.
+
 ## [1.5.0] — 2026-11-27
 
 Inventario simple (post-MVP).

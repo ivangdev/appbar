@@ -1,4 +1,4 @@
-# Pasos pendientes (manuales) — v1.5.0
+# Pasos pendientes (manuales) — v1.5.1
 
 Este documento es la **checklist para ejecutar ahora, paso a paso**. Marca ✅ a
 medida que avances. Todo lo que está aquí requiere acceso al VPS o credenciales
@@ -30,18 +30,22 @@ git status
 
 ---
 
-## Paso 2 — Traer la versión v1.5.0 (Fase 4)
+## Paso 2 — Traer la versión v1.5.1 (Fases 4 y UX/UI)
 
-- [ ] Traer los commits de inventario y cierre.
+- [ ] Traer los commits de inventario, cierre y UX/UI.
 
 ```bash
 git pull origin main
-git log --oneline -7
+git log --oneline -10
 ```
 
 Debes ver, entre otros:
 
 ```
+6237f68 feat(ui): migracion completa a tokens semanticos y modo oscuro (U5)
+b1e3f98 feat(ui): responsive nav, tablas scrollables y tap targets 44px (U4)
+fb34070 feat(ui): toggle de tema claro/oscuro con persistencia (U3)
+48ef329 feat(ui): tokens dark-mode, anti-FOUC y store de tema (U2)
 4231fb6 docs: corrige conteo de tests backend a 89
 c9e1d4b docs: cierre v1.5.0 — deploy, operación y aceptación
 21ad1e1 docs: changelog v1.5.0 inventario simple
@@ -170,7 +174,8 @@ Ejecutar con el **admin real** y verificar:
 - [ ] Segunda sesión: la mesa cambia en vivo por WebSocket.
 
 > Este smoke es el pendiente que necesita password real. Los casos exactos están
-> en `docs/ACEPTACION.md` §5.
+> en `docs/ACEPTACION.md` §5. Opcionalmente verificar también el toggle de tema
+> y la navegación móvil (`ACEPTACION.md` §7).
 
 ---
 
@@ -230,4 +235,4 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=200
 
 ---
 
-**Estado:** repo en v1.5.0 verificado; queda únicamente esta ejecución manual.
+**Estado:** repo en v1.5.1 verificado; queda únicamente esta ejecución manual.

@@ -65,6 +65,17 @@ usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
 | 6.3 | Reiniciar el servidor/VPS | Los contenedores arrancan solos, migraciones y seed idempotentes | |
 | 6.4 | Revisar logs del stack | Sin 5xx y sin errores de WebSocket | |
 
+## 7. UX/UI responsive y modo oscuro
+
+| # | Prueba | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 7.1 | Abrir en escritorio (≥1280 px) | Nav completo con texto; tablas y formularios visibles sin scroll horizontal | |
+| 7.2 | Abrir en móvil (≤390 px) | Nav colapsa a drawer; tablas de Admin/Reportes permiten scroll horizontal | |
+| 7.3 | Toogle de tema en escritorio | Alterna claro/oscuro y persiste tras recargar | |
+| 7.4 | Toggle de tema en móvil | Dentro del drawer; alterna claro/oscuro y persiste tras recargar | |
+| 7.5 | Orden abierta en móvil | Botones +/− y "Pagar total" miden ≥ 44 px y son clickeables sin `force` | |
+| 7.6 | Modo oscuro en todas las vistas | Fondo, cards, badges, inputs y tablas se ven con contraste adecuado | |
+
 ## Firma
 
 | Rol | Nombre | Fecha | Firma |
