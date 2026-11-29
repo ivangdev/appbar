@@ -2,9 +2,17 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Beer, BarChart3, LayoutGrid, LogOut, Settings, History } from "lucide-react";
+import {
+  Beer,
+  BarChart3,
+  LayoutGrid,
+  LogOut,
+  Settings,
+  History,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
 
@@ -42,7 +50,9 @@ export function Nav() {
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white shadow-sm">
               <Beer className="h-4 w-4" />
             </div>
-            <span className="text-sm font-semibold text-slate-700">POS Bar</span>
+            <span className="text-sm font-semibold text-slate-700">
+              POS Bar
+            </span>
           </div>
           <nav className="flex items-center gap-1">
             {links
@@ -61,7 +71,14 @@ export function Nav() {
                         : "text-slate-600 hover:bg-slate-100",
                     )}
                   >
-                    <Icon className={cn("h-4 w-4", isActive ? "text-white" : "text-slate-400 group-hover:text-slate-600")} />
+                    <Icon
+                      className={cn(
+                        "h-4 w-4",
+                        isActive
+                          ? "text-white"
+                          : "text-slate-400 group-hover:text-slate-600",
+                      )}
+                    />
                     {l.label}
                   </Link>
                 );
@@ -69,11 +86,16 @@ export function Nav() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <div className="flex items-center gap-2">
             <Avatar name={user?.name} />
             <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-xs font-medium text-slate-700">{user?.name ?? "Mesero"}</span>
-              <span className="text-[10px] uppercase tracking-wide text-slate-400">{user?.role}</span>
+              <span className="text-xs font-medium text-slate-700">
+                {user?.name ?? "Mesero"}
+              </span>
+              <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                {user?.role}
+              </span>
             </div>
           </div>
           <Button
