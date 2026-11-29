@@ -36,12 +36,13 @@ export default function AdminPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-lg font-semibold">Administracion</h1>
-      <div className="flex gap-1">
+      <div className="flex gap-1 overflow-x-auto pb-1">
         {tabs.map((t) => (
           <Button
             key={t.id}
             variant={tab === t.id ? "default" : "outline"}
             size="sm"
+            className="shrink-0"
             onClick={() => {
               setTab(t.id);
               setError(null);
@@ -52,7 +53,9 @@ export default function AdminPage() {
         ))}
       </div>
       {error && (
-        <p className="rounded bg-red-50 p-2 text-sm text-red-600">{error}</p>
+        <p className="rounded border border-destructive/20 bg-destructive/10 p-2 text-sm text-destructive">
+          {error}
+        </p>
       )}
       {tab === "categories" && <Categories onError={setError} />}
       {tab === "products" && <Products onError={setError} />}
@@ -139,7 +142,7 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
         {data.map((c) => (
           <div
             key={c.id}
-            className="flex flex-col gap-2 border-b border-slate-100 py-2"
+            className="flex flex-col gap-2 border-b border-border py-2"
           >
             {editing?.id === c.id ? (
               <div className="flex flex-wrap items-end gap-2">
@@ -182,7 +185,7 @@ function Categories({ onError }: { onError: (e: string | null) => void }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   {c.name}
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-muted-foreground">
                     orden {c.sort_order}
                   </span>
                   {!c.is_active && <Badge variant="cancelled">inactiva</Badge>}
@@ -330,7 +333,7 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
         <CardTitle>Productos</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-8">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8">
           <Input
             placeholder="Nombre"
             value={form.name}
@@ -387,205 +390,211 @@ function Products({ onError }: { onError: (e: string | null) => void }) {
           </Button>
         </div>
 
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-slate-200 text-left text-slate-500">
-              <th className="py-1.5">Nombre</th>
-              <th className="py-1.5">Categoria</th>
-              <th className="py-1.5">Precio</th>
-              <th className="py-1.5">Costo</th>
-              <th className="py-1.5">SKU</th>
-              <th className="py-1.5">Stock</th>
-              <th className="py-1.5">Min.</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id} className="border-b border-slate-100 align-top">
-                {editing?.id === p.id ? (
-                  <>
-                    <td className="py-2">
-                      <Input
-                        value={draft.name}
-                        onChange={(e) =>
-                          setDraft({ ...draft, name: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Select
-                        value={draft.category_id}
-                        aria-label="Categoria"
-                        onChange={(e) =>
-                          setDraft({ ...draft, category_id: e.target.value })
-                        }
-                      >
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        type="number"
-                        value={draft.price}
-                        onChange={(e) =>
-                          setDraft({ ...draft, price: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        type="number"
-                        value={draft.cost}
-                        onChange={(e) =>
-                          setDraft({ ...draft, cost: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        value={draft.sku}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            sku: e.target.value.toUpperCase(),
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        type="number"
-                        value={draft.stock}
-                        onChange={(e) =>
-                          setDraft({ ...draft, stock: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td className="py-2">
-                      <Input
-                        type="number"
-                        value={draft.min_stock}
-                        onChange={(e) =>
-                          setDraft({ ...draft, min_stock: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td className="py-2 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          size="sm"
-                          onClick={() =>
-                            update.mutate({
-                              id: p.id,
-                              body: {
-                                name: draft.name,
-                                category_id: draft.category_id,
-                                price: Number(draft.price),
-                                cost: Number(draft.cost || 0),
-                                sku: draft.sku || null,
-                                stock:
-                                  draft.stock.trim() === ""
-                                    ? null
-                                    : Number(draft.stock),
-                                min_stock: Number(draft.min_stock || 0),
-                              },
-                            })
-                          }
-                        >
-                          Guardar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setEditing(null)}
-                        >
-                          Cancelar
-                        </Button>
-                      </div>
-                    </td>
-                  </>
-                ) : (
-                  <>
-                    <td className="py-1.5">
-                      <span className="flex items-center gap-2">
-                        {p.name}
-                        {!p.is_active && (
-                          <Badge variant="cancelled">inactivo</Badge>
-                        )}
-                        {p.is_low_stock && (
-                          <Badge variant="destructive">bajo</Badge>
-                        )}
-                      </span>
-                    </td>
-                    <td className="py-1.5 text-slate-500">
-                      {categories.find((c) => c.id === p.category_id)?.name ??
-                        "—"}
-                    </td>
-                    <td className="py-1.5">{formatCOP(p.price)}</td>
-                    <td className="py-1.5">
-                      {p.cost != null ? formatCOP(p.cost) : "—"}
-                    </td>
-                    <td className="py-1.5 text-slate-500">{p.sku ?? "—"}</td>
-                    <td className="py-1.5 text-slate-500">
-                      {p.stock != null ? p.stock : "—"}
-                    </td>
-                    <td className="py-1.5 text-slate-500">{p.min_stock}</td>
-                    <td className="py-1.5 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditing(p);
-                            setDraft({
-                              name: p.name,
-                              category_id: p.category_id ?? "",
-                              price: String(p.price),
-                              cost: String(p.cost ?? 0),
-                              sku: p.sku ?? "",
-                              stock: p.stock != null ? String(p.stock) : "",
-                              min_stock: String(p.min_stock ?? 0),
-                            });
-                          }}
-                        >
-                          Editar
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            update.mutate({
-                              id: p.id,
-                              body: { is_active: !p.is_active },
-                            })
-                          }
-                        >
-                          {p.is_active ? "Desactivar" : "Reactivar"}
-                        </Button>
-                        <ConfirmButton
-                          size="sm"
-                          title="Eliminar producto"
-                          description="Se ocultara del catalogo (soft-delete). Puedes reactivarlo despues."
-                          confirmLabel="Eliminar"
-                          onConfirm={async () => {
-                            await remove.mutateAsync(p.id);
-                          }}
-                        >
-                          Eliminar
-                        </ConfirmButton>
-                      </div>
-                    </td>
-                  </>
-                )}
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[48rem] text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-muted-foreground">
+                <th className="py-1.5">Nombre</th>
+                <th className="py-1.5">Categoria</th>
+                <th className="py-1.5">Precio</th>
+                <th className="py-1.5">Costo</th>
+                <th className="py-1.5">SKU</th>
+                <th className="py-1.5">Stock</th>
+                <th className="py-1.5">Min.</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.id} className="border-b border-border align-top">
+                  {editing?.id === p.id ? (
+                    <>
+                      <td className="py-2">
+                        <Input
+                          value={draft.name}
+                          onChange={(e) =>
+                            setDraft({ ...draft, name: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="py-2">
+                        <Select
+                          value={draft.category_id}
+                          aria-label="Categoria"
+                          onChange={(e) =>
+                            setDraft({ ...draft, category_id: e.target.value })
+                          }
+                        >
+                          {categories.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </td>
+                      <td className="py-2">
+                        <Input
+                          type="number"
+                          value={draft.price}
+                          onChange={(e) =>
+                            setDraft({ ...draft, price: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="py-2">
+                        <Input
+                          type="number"
+                          value={draft.cost}
+                          onChange={(e) =>
+                            setDraft({ ...draft, cost: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="py-2">
+                        <Input
+                          value={draft.sku}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              sku: e.target.value.toUpperCase(),
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="py-2">
+                        <Input
+                          type="number"
+                          value={draft.stock}
+                          onChange={(e) =>
+                            setDraft({ ...draft, stock: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="py-2">
+                        <Input
+                          type="number"
+                          value={draft.min_stock}
+                          onChange={(e) =>
+                            setDraft({ ...draft, min_stock: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="py-2 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              update.mutate({
+                                id: p.id,
+                                body: {
+                                  name: draft.name,
+                                  category_id: draft.category_id,
+                                  price: Number(draft.price),
+                                  cost: Number(draft.cost || 0),
+                                  sku: draft.sku || null,
+                                  stock:
+                                    draft.stock.trim() === ""
+                                      ? null
+                                      : Number(draft.stock),
+                                  min_stock: Number(draft.min_stock || 0),
+                                },
+                              })
+                            }
+                          >
+                            Guardar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditing(null)}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="py-1.5">
+                        <span className="flex items-center gap-2">
+                          {p.name}
+                          {!p.is_active && (
+                            <Badge variant="cancelled">inactivo</Badge>
+                          )}
+                          {p.is_low_stock && (
+                            <Badge variant="destructive">bajo</Badge>
+                          )}
+                        </span>
+                      </td>
+                      <td className="py-1.5 text-muted-foreground">
+                        {categories.find((c) => c.id === p.category_id)?.name ??
+                          "—"}
+                      </td>
+                      <td className="py-1.5">{formatCOP(p.price)}</td>
+                      <td className="py-1.5">
+                        {p.cost != null ? formatCOP(p.cost) : "—"}
+                      </td>
+                      <td className="py-1.5 text-muted-foreground">
+                        {p.sku ?? "—"}
+                      </td>
+                      <td className="py-1.5 text-muted-foreground">
+                        {p.stock != null ? p.stock : "—"}
+                      </td>
+                      <td className="py-1.5 text-muted-foreground">
+                        {p.min_stock}
+                      </td>
+                      <td className="py-1.5 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditing(p);
+                              setDraft({
+                                name: p.name,
+                                category_id: p.category_id ?? "",
+                                price: String(p.price),
+                                cost: String(p.cost ?? 0),
+                                sku: p.sku ?? "",
+                                stock: p.stock != null ? String(p.stock) : "",
+                                min_stock: String(p.min_stock ?? 0),
+                              });
+                            }}
+                          >
+                            Editar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              update.mutate({
+                                id: p.id,
+                                body: { is_active: !p.is_active },
+                              })
+                            }
+                          >
+                            {p.is_active ? "Desactivar" : "Reactivar"}
+                          </Button>
+                          <ConfirmButton
+                            size="sm"
+                            title="Eliminar producto"
+                            description="Se ocultara del catalogo (soft-delete). Puedes reactivarlo despues."
+                            confirmLabel="Eliminar"
+                            onConfirm={async () => {
+                              await remove.mutateAsync(p.id);
+                            }}
+                          >
+                            Eliminar
+                          </ConfirmButton>
+                        </div>
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </CardContent>
     </Card>
   );
@@ -609,30 +618,36 @@ function Inventory({ onError }: { onError: (e: string | null) => void }) {
         {isLoading ? (
           <p className="text-sm text-slate-500">Cargando...</p>
         ) : data.length === 0 ? (
-          <p className="text-sm text-green-600">
+          <p className="text-sm text-success">
             No hay productos con stock bajo.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-slate-500">
-                <th className="py-1.5">Producto</th>
-                <th className="py-1.5">Categoria</th>
-                <th className="py-1.5">Stock</th>
-                <th className="py-1.5">Minimo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((p) => (
-                <tr key={p.id} className="border-b border-slate-100">
-                  <td className="py-1.5 font-medium">{p.name}</td>
-                  <td className="py-1.5 text-slate-500">{p.category_name}</td>
-                  <td className="py-1.5 text-red-600">{p.stock}</td>
-                  <td className="py-1.5 text-slate-500">{p.min_stock}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[24rem] text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  <th className="py-1.5">Producto</th>
+                  <th className="py-1.5">Categoria</th>
+                  <th className="py-1.5">Stock</th>
+                  <th className="py-1.5">Minimo</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.map((p) => (
+                  <tr key={p.id} className="border-b border-border">
+                    <td className="py-1.5 font-medium">{p.name}</td>
+                    <td className="py-1.5 text-muted-foreground">
+                      {p.category_name}
+                    </td>
+                    <td className="py-1.5 text-destructive">{p.stock}</td>
+                    <td className="py-1.5 text-muted-foreground">
+                      {p.min_stock}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -706,7 +721,7 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
         {data.map((t) => (
           <div
             key={t.id}
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-1.5"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-1.5"
           >
             {editing?.id === t.id ? (
               <div className="flex flex-1 items-center gap-2">
@@ -737,7 +752,7 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
                 <span>
                   Mesa {t.table_number}{" "}
                   {t.label && (
-                    <span className="text-slate-500">· {t.label}</span>
+                    <span className="text-muted-foreground">· {t.label}</span>
                   )}
                   <Badge className="ml-2" variant={t.status}>
                     {t.status === "free" ? "libre" : "ocupada"}
@@ -841,7 +856,7 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
         <CardTitle>Usuarios</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-5">
           <Input
             placeholder="Nombre"
             value={form.name}
@@ -877,7 +892,7 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
         {data.map((u) => (
           <div
             key={u.id}
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-1.5"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-1.5"
           >
             {editing?.id === u.id ? (
               <div className="flex flex-1 flex-wrap items-center gap-2">
@@ -940,7 +955,7 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
               <>
                 <span>
                   {u.name}{" "}
-                  <span className="text-slate-500">
+                  <span className="text-muted-foreground">
                     · {u.email} · {u.role}
                   </span>
                   {!u.is_active && (

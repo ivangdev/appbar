@@ -562,9 +562,10 @@ ux_ui:
   responsive:
     target_breakpoints: [360, 390, 768, 1024, 1280]
     min_tap_target_px: 44
-    nav: "colapsar en movil (iconos o menu) sin generar scroll horizontal"
+    nav: "colapsar en movil con menu tipo drawer; en escritorio mostrar texto + icono"
     tables: "admin y reportes deben permitir scroll horizontal o reflow a cards"
     order_flow: "botones de cantidad/pago >= 44px y clickeables sin force click en E2E"
+    components: "migrar Card y Badge a tokens semanticos para heredar tema oscuro"
   theme:
     modes: [light, dark, system]
     persistence: "localStorage"

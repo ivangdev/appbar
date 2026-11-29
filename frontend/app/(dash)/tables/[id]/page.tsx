@@ -230,7 +230,9 @@ export default function OrderPage() {
     });
 
   if (isLoading && !order) {
-    return <p className="p-4 text-sm text-slate-500">Cargando orden...</p>;
+    return (
+      <p className="p-4 text-sm text-muted-foreground">Cargando orden...</p>
+    );
   }
 
   if (!order) {
@@ -238,13 +240,13 @@ export default function OrderPage() {
       <div className="flex flex-col gap-4">
         <Link
           href="/tables"
-          className="inline-flex items-center gap-1 text-sm text-slate-500"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Mesas
         </Link>
         <Card>
           <CardContent className="flex flex-col items-start gap-3 p-6">
-            <p className="text-slate-600">
+            <p className="text-muted-foreground">
               {isError
                 ? "Esta mesa no tiene una orden activa."
                 : "Abriendo la orden..."}
@@ -265,7 +267,7 @@ export default function OrderPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/tables"
-          className="inline-flex items-center gap-1 text-sm text-slate-500"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Mesas
         </Link>
@@ -273,15 +275,21 @@ export default function OrderPage() {
       </div>
 
       {error && (
-        <p className="rounded bg-red-50 p-2 text-sm text-red-600">{error}</p>
+        <p className="rounded border border-destructive/20 bg-destructive/10 p-2 text-sm text-destructive">
+          {error}
+        </p>
       )}
 
       {isPaid && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-green-200 bg-green-50 p-3">
-          <p className="text-sm font-medium text-green-800">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-paid/20 bg-paid/10 p-3">
+          <p className="text-sm font-medium text-paid">
             Orden pagada por completo. La mesa quedo libre.
           </p>
-          <Button size="sm" variant="outline" onClick={() => router.push("/tables")}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => router.push("/tables")}
+          >
             Volver a mesas
           </Button>
         </div>
@@ -303,14 +311,14 @@ export default function OrderPage() {
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col gap-2 rounded-md border border-slate-100 p-3"
+                  className="flex flex-col gap-2 rounded-md border border-border p-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                     <div>
                       <p className="font-medium">
                         {productName(item.product_id)}
                       </p>
-                      <p className="text-sm text-slate-500">
+                      <p className="text-sm text-muted-foreground">
                         {formatCOP(item.unit_price)} c/u · pagado{" "}
                         {item.paid_quantity}/{item.quantity}
                       </p>
@@ -319,42 +327,51 @@ export default function OrderPage() {
                       <Button
                         variant="outline"
                         size="icon"
+                        className="min-h-11 min-w-11"
                         onClick={() => changeQty(item, item.quantity - 1)}
-                        disabled={!canEdit || item.quantity - 1 < item.paid_quantity}
+                        disabled={
+                          !canEdit || item.quantity - 1 < item.paid_quantity
+                        }
                         aria-label="Quitar una unidad"
                       >
                         −
                       </Button>
-                      <span className="w-8 text-center">{item.quantity}</span>
+                      <span className="w-8 text-center tabular-nums">
+                        {item.quantity}
+                      </span>
                       <Button
                         variant="outline"
                         size="icon"
+                        className="min-h-11 min-w-11"
                         onClick={() => changeQty(item, item.quantity + 1)}
                         disabled={!canEdit}
                         aria-label="Agregar una unidad"
                       >
                         +
                       </Button>
-                      <span className="w-20 text-right font-medium">
+                      <span className="w-20 text-right font-medium tabular-nums">
                         {formatCOP(item.total_price)}
                       </span>
                       <ConfirmButton
                         variant="ghost"
                         size="icon"
+                        className="min-h-11 min-w-11"
                         title="Quitar item"
                         description={`Se quitara "${productName(item.product_id)}" de la orden.`}
                         confirmLabel="Quitar"
                         disabled={!canEdit || item.paid_quantity > 0}
                         onConfirm={() => removeItem(item)}
                       >
-                        <Trash2 className="h-4 w-4 text-red-500" />
+                        <Trash2 className="h-4 w-4 text-destructive" />
                       </ConfirmButton>
                     </div>
                   </div>
 
                   {canEdit && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Label className="text-xs text-slate-500">Cantidad a abonar</Label>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                      <Label className="text-xs text-muted-foreground">
+                        Cantidad a abonar
+                      </Label>
                       <Input
                         type="number"
                         min={1}
@@ -373,6 +390,7 @@ export default function OrderPage() {
                       />
                       <Button
                         size="sm"
+                        className="min-h-10"
                         disabled={pending <= 0}
                         onClick={() => payItem(item, toPay)}
                       >
@@ -388,7 +406,9 @@ export default function OrderPage() {
                     />
                   ) : (
                     item.notes && (
-                      <p className="text-xs text-slate-500">Nota: {item.notes}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Nota: {item.notes}
+                      </p>
                     )
                   )}
                 </div>
@@ -397,8 +417,8 @@ export default function OrderPage() {
 
             {/* Agregar item */}
             {canEdit && (
-              <div className="mt-2 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
-                <div className="flex flex-col gap-1">
+              <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap sm:items-end">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Label>Producto</Label>
                   <Select
                     value={productId}
@@ -411,7 +431,9 @@ export default function OrderPage() {
                       .map((cat) => (
                         <optgroup key={cat.id} label={cat.name}>
                           {products
-                            .filter((p) => p.category_id === cat.id && p.is_active)
+                            .filter(
+                              (p) => p.category_id === cat.id && p.is_active,
+                            )
                             .map((p) => (
                               <option key={p.id} value={p.id}>
                                 {p.name} — {formatCOP(p.price)}
@@ -421,16 +443,18 @@ export default function OrderPage() {
                       ))}
                   </Select>
                 </div>
-                <div className="flex w-20 flex-col gap-1">
+                <div className="flex w-full flex-col gap-1 sm:w-20">
                   <Label>Cant.</Label>
                   <Input
                     type="number"
                     min={1}
                     value={qty}
-                    onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
+                    onChange={(e) =>
+                      setQty(Math.max(1, Number(e.target.value)))
+                    }
                   />
                 </div>
-                <div className="flex min-w-40 flex-1 flex-col gap-1">
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Label>Nota (opcional)</Label>
                   <Input
                     value={notes}
@@ -438,7 +462,11 @@ export default function OrderPage() {
                     onChange={(e) => setNotes(e.target.value)}
                   />
                 </div>
-                <Button onClick={addItem} disabled={!productId}>
+                <Button
+                  className="min-h-10"
+                  onClick={addItem}
+                  disabled={!productId}
+                >
                   <Plus className="h-4 w-4" /> Agregar
                 </Button>
               </div>
@@ -454,16 +482,22 @@ export default function OrderPage() {
           <CardContent className="flex flex-col gap-3">
             <dl className="flex flex-col gap-1 text-sm">
               <div className="flex justify-between">
-                <dt className="text-slate-500">Total</dt>
-                <dd className="font-medium">{formatCOP(order.total_amount)}</dd>
+                <dt className="text-muted-foreground">Total</dt>
+                <dd className="font-medium tabular-nums">
+                  {formatCOP(order.total_amount)}
+                </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-slate-500">Pagado</dt>
-                <dd className="font-medium">{formatCOP(order.amount_paid)}</dd>
+                <dt className="text-muted-foreground">Pagado</dt>
+                <dd className="font-medium tabular-nums">
+                  {formatCOP(order.amount_paid)}
+                </dd>
               </div>
-              <div className="flex justify-between border-t border-slate-100 pt-1">
+              <div className="flex justify-between border-t border-border pt-1">
                 <dt className="font-medium">Pendiente</dt>
-                <dd className="font-semibold">{formatCOP(order.remaining)}</dd>
+                <dd className="font-semibold tabular-nums">
+                  {formatCOP(order.remaining)}
+                </dd>
               </div>
             </dl>
 
@@ -490,7 +524,11 @@ export default function OrderPage() {
                   />
                 </div>
 
-                <Button onClick={payTotal} disabled={order.remaining <= 0}>
+                <Button
+                  className="min-h-11"
+                  onClick={payTotal}
+                  disabled={order.remaining <= 0}
+                >
                   Pagar total ({formatCOP(order.remaining)})
                 </Button>
               </>
@@ -499,6 +537,7 @@ export default function OrderPage() {
             {order.status === "open" && (
               <Button
                 variant="outline"
+                className="min-h-11"
                 onClick={closeOrder}
                 disabled={order.items.length === 0}
               >
@@ -517,17 +556,23 @@ export default function OrderPage() {
             )}
 
             {order.payments.length > 0 && (
-              <div className="flex flex-col gap-2 border-t border-slate-100 pt-3">
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
                 <p className="text-sm font-medium">Pagos</p>
                 {order.payments.map((payment) => {
                   const cancelled = payment.cancelled_at != null;
                   return (
                     <div
                       key={payment.id}
-                      className="flex flex-col gap-1 rounded-md border border-slate-100 p-2 text-sm"
+                      className="flex flex-col gap-1 rounded-md border border-border p-2 text-sm"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className={cancelled ? "text-slate-400 line-through" : ""}>
+                        <span
+                          className={
+                            cancelled
+                              ? "text-muted-foreground/60 line-through"
+                              : ""
+                          }
+                        >
                           {formatCOP(payment.amount)} ·{" "}
                           {METHOD_LABELS[payment.method] ?? payment.method}
                         </span>
@@ -546,23 +591,25 @@ export default function OrderPage() {
                           </ConfirmButton>
                         )}
                       </div>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-muted-foreground/70">
                         {formatDateTime(payment.payment_date)}
                         {payment.reference ? ` · ${payment.reference}` : ""}
                         {cancelled && payment.cancelled_at
                           ? ` · anulado ${formatDateTime(payment.cancelled_at)}`
                           : ""}
                       </p>
-                      {payment.allocations && payment.allocations.length > 0 && (
-                        <ul className="ml-4 list-disc text-xs text-slate-500">
-                          {payment.allocations.map((allocation) => (
-                            <li key={allocation.id}>
-                              {itemName(allocation.item_id)} × {allocation.quantity} (
-                              {formatCOP(allocation.amount)})
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                      {payment.allocations &&
+                        payment.allocations.length > 0 && (
+                          <ul className="ml-4 list-disc text-xs text-muted-foreground">
+                            {payment.allocations.map((allocation) => (
+                              <li key={allocation.id}>
+                                {itemName(allocation.item_id)} ×{" "}
+                                {allocation.quantity} (
+                                {formatCOP(allocation.amount)})
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                     </div>
                   );
                 })}

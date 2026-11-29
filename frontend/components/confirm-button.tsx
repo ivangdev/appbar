@@ -22,6 +22,7 @@ interface ConfirmButtonProps {
   disabled?: boolean;
   variant?: React.ComponentProps<typeof Button>["variant"];
   size?: React.ComponentProps<typeof Button>["size"];
+  className?: string;
 }
 
 /** Boton destructivo con confirmacion en dialogo. */
@@ -34,6 +35,7 @@ export function ConfirmButton({
   disabled,
   variant = "destructive",
   size,
+  className,
 }: ConfirmButtonProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,6 +56,7 @@ export function ConfirmButton({
         type="button"
         variant={variant}
         size={size}
+        className={className}
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
@@ -63,10 +66,14 @@ export function ConfirmButton({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            {description && <DialogDescription>{description}</DialogDescription>}
+            {description && (
+              <DialogDescription>{description}</DialogDescription>
+            )}
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancelar</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              Cancelar
+            </DialogClose>
             <Button variant="destructive" disabled={busy} onClick={confirm}>
               {busy ? "Procesando..." : confirmLabel}
             </Button>
