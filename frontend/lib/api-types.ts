@@ -413,10 +413,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista mesas + estado */
+        /** Lista mesas activas + estado. include_inactive=true (solo admin) incluye archivadas. */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Incluye mesas archivadas (solo admin; para el mesero se ignora) */
+                    include_inactive?: boolean;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -434,7 +437,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Crear mesa (admin) */
+        /** Crear mesa (admin). table_number debe ser unico entre mesas ACTIVAS; se permite repetir el numero de una mesa archivada. */
         post: {
             parameters: {
                 query?: never;
@@ -455,6 +458,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                409: components["responses"]["Conflict"];
             };
         };
         delete?: never;
@@ -473,7 +477,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Eliminar mesa (admin) */
+        /** Eliminar mesa (admin). 409 si tiene ordenes asociadas: usa /archive en su lugar para conservar auditoria. */
         delete: {
             parameters: {
                 query?: never;
@@ -492,6 +496,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                409: components["responses"]["Conflict"];
             };
         };
         options?: never;
@@ -521,6 +526,52 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/tables/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archivar mesa (admin o mesero). Solo si su ultima orden esta paid o cancelled o no tiene ordenes. La mesa sale del tablero; su historial queda intacto y el numero se puede reutilizar. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description archivada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TableRead"];
+                    };
+                };
+                /** @description mesa no encontrada */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/orders": {
@@ -634,11 +685,17 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid y mesa free. Si un producto con stock controlado no alcanza -> 409 (sin descontar nada). */
+        /**
+         * Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid, mesa free y mesa ARCHIVADA (is_active=false). Si un producto con stock controlado no alcanza -> 409 (sin descontar nada).
+         * @description Idempotente: si se reenvia la misma cabecera Idempotency-Key dentro de la ventana, se devuelve la respuesta original y NO se crea un segundo pago.
+         */
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Clave generada por el cliente por cada intencion de cobro. Reutilizarla repite la respuesta sin cobrar dos veces. */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     id: string;
                 };
@@ -961,6 +1018,54 @@ export interface paths {
                     };
                 };
                 403: components["responses"]["Forbidden"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Analitica del rango (admin + mesero, TZ America/Bogota). Agregacion en SQL. Solo ordenes paid y pagos no cancelados. cogs/gross_profit/gross_margin_pct se omiten (null) para el mesero y cuando no hay costos registrados. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Fecha inicial inclusiva. Por defecto: 30 dias atras. */
+                    from?: string;
+                    /** @description Fecha final inclusiva. Por defecto: hoy. */
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AnalyticsReport"];
+                    };
+                };
+                /** @description Rango invalido (from > to) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -1298,10 +1403,18 @@ export interface components {
         TableRead: {
             /** Format: uuid */
             id: string;
+            /** @description unico solo entre mesas activas (indice parcial) */
             table_number: number;
             label?: string | null;
             /** @enum {string} */
             status: "free" | "occupied";
+            /**
+             * @description false = archivada (turno cerrado); no aparece en el tablero
+             * @default true
+             */
+            is_active: boolean;
+            /** Format: date-time */
+            archived_at?: string | null;
         };
         TableCreate: {
             table_number: number;
@@ -1507,8 +1620,102 @@ export interface components {
             stock: number;
             min_stock: number;
         };
+        AnalyticsSummary: {
+            /**
+             * Format: int64
+             * @description pesos COP
+             */
+            net_sales: number;
+            /** @description ordenes con status paid en el rango */
+            paid_orders: number;
+            /**
+             * Format: int64
+             * @description pesos COP = net_sales / paid_orders (ROUND_HALF_UP)
+             */
+            average_ticket: number;
+            /** @description unidades vendidas */
+            units_sold: number;
+            /** @description false si ningun producto tiene cost > 0 -> margen no disponible */
+            has_costs: boolean;
+            /**
+             * Format: int64
+             * @description pesos COP; null si no hay costos. SOLO admin
+             */
+            cogs?: number | null;
+            /**
+             * Format: int64
+             * @description pesos COP = net_sales - cogs; null si no hay costos. SOLO admin
+             */
+            gross_profit?: number | null;
+            /** @description porcentaje 0-100; null si no hay costos. SOLO admin */
+            gross_margin_pct?: number | null;
+        };
+        AnalyticsByDay: {
+            /** Format: date */
+            date: string;
+            /**
+             * Format: int64
+             * @description pesos COP
+             */
+            net_sales: number;
+            paid_orders: number;
+        };
+        AnalyticsByCategory: {
+            name: string;
+            /**
+             * Format: int64
+             * @description pesos COP
+             */
+            revenue: number;
+            units: number;
+            /**
+             * Format: int64
+             * @description SOLO admin; null si no hay costos
+             */
+            gross_profit?: number | null;
+        };
+        AnalyticsByProduct: {
+            name: string;
+            units: number;
+            /**
+             * Format: int64
+             * @description pesos COP
+             */
+            revenue: number;
+            /**
+             * Format: int64
+             * @description SOLO admin; null si no hay costos
+             */
+            gross_profit?: number | null;
+        };
+        AnalyticsByTable: {
+            /** @description numero historico de la mesa (puede repetirse entre turnos archivados) */
+            table_number: number;
+            /**
+             * Format: int64
+             * @description pesos COP
+             */
+            revenue: number;
+            paid_orders: number;
+        };
+        AnalyticsReport: {
+            /** Format: date */
+            from_date: string;
+            /** Format: date */
+            to_date: string;
+            summary: components["schemas"]["AnalyticsSummary"];
+            by_day: components["schemas"]["AnalyticsByDay"][];
+            by_category: components["schemas"]["AnalyticsByCategory"][];
+            by_product: components["schemas"]["AnalyticsByProduct"][];
+            by_table: components["schemas"]["AnalyticsByTable"][];
+        };
+        /** @enum {string} */
+        ErrorCode: "validation_error" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "rate_limited" | "internal_error";
         ErrorResponse: {
-            detail?: string;
+            /** @description Codigo estable; la UI y los tests dependen de este valor, no del texto */
+            code: components["schemas"]["ErrorCode"];
+            /** @description Mensaje legible en espanol; puede cambiar de redaccion */
+            detail: string;
         };
     };
     responses: {

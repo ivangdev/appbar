@@ -11,12 +11,16 @@ info:
     API REST para punto de venta de bar.
     - Login obligatorio (admin / waiter).
     - Gestion de mesas, ordenes, items, pagos parciales por item (pokers) y pago total.
-    - Reportes de cierre de dia.
+    - Reportes de cierre de dia y analitica (ventas, ticket promedio, margenes).
     - WebSocket en /ws/tables (eventos de mesas en vivo).
     Dinero: pesos colombianos (COP) como ENTEROS, sin centavos (se redondea ROUND_HALF_UP).
     cost de productos: visible SOLO para admin; el mesero solo ve price.
+    Mesas: al pagar el saldo total la mesa se ARCHIVA (is_active=false) y sale del tablero;
+    el numero puede reutilizarse creando una mesa nueva con id propio.
+    Pagos: POST /orders/{id}/pay acepta header Idempotency-Key para evitar cobros duplicados.
+    Errores: {"code": "<codigo estable>", "detail": "<mensaje>"}.
     WebSocket: autenticado por cookie HttpOnly access_token (jamas token en la URL).
-  version: "1.5.0"
+  version: "1.6.0"
 
 servers:
   - url: https://bar.local/v1    # cambia por tu dominio DuckDNS / real
@@ -28,10 +32,11 @@ servers:
 x-websocket:
   path: /ws/tables
   auth: "Cookie HttpOnly 'access_token' (JWT) enviada en el handshake. Sin token en la URL. WSS en produccion."
-  events: [table_status_update, new_order, order_updated, order_closed, order_cancelled, payment_made, payment_cancelled, order_paid]
+  events: [table_status_update, table_archived, new_order, order_updated, order_closed, order_cancelled, payment_made, payment_cancelled, order_paid]
   event_payload:
     order_events: "{order_id, table_id, table_number, status, table_status, total_amount, amount_paid, remaining}"
     table_status_update: "{table_id, table_number, status}"
+    table_archived: "{table_id, table_number, archived_at}"
 
 # JWT vive en HttpOnly cookie "access_token"
 components:
@@ -163,12 +168,14 @@ components:
     # ---- Mesas ----
     TableRead:
       type: object
-      required: [id, table_number, status]
+      required: [id, table_number, status, is_active]
       properties:
         id: { type: string, format: uuid }
-        table_number: { type: integer }
+        table_number: { type: integer, description: "unico solo entre mesas activas (indice parcial)" }
         label: { type: string, nullable: true }
         status: { type: string, enum: [free, occupied] }
+        is_active: { type: boolean, default: true, description: "false = archivada (turno cerrado); no aparece en el tablero" }
+        archived_at: { type: string, format: date-time, nullable: true }
 
     TableCreate:
       type: object
@@ -333,11 +340,87 @@ components:
         stock: { type: integer, minimum: 0 }
         min_stock: { type: integer, minimum: 0 }
 
+    # ---- Analitica ----
+    AnalyticsSummary:
+      type: object
+      required: [net_sales, paid_orders, average_ticket, units_sold, has_costs]
+      properties:
+        net_sales: { type: integer, format: int64, description: "pesos COP" }
+        paid_orders: { type: integer, description: "ordenes con status paid en el rango" }
+        average_ticket: { type: integer, format: int64, description: "pesos COP = net_sales / paid_orders (ROUND_HALF_UP)" }
+        units_sold: { type: integer, description: "unidades vendidas" }
+        has_costs: { type: boolean, description: "false si ningun producto tiene cost > 0 -> margen no disponible" }
+        cogs: { type: integer, format: int64, nullable: true, description: "pesos COP; null si no hay costos. SOLO admin" }
+        gross_profit: { type: integer, format: int64, nullable: true, description: "pesos COP = net_sales - cogs; null si no hay costos. SOLO admin" }
+        gross_margin_pct: { type: number, nullable: true, description: "porcentaje 0-100; null si no hay costos. SOLO admin" }
+
+    AnalyticsByDay:
+      type: object
+      required: [date, net_sales, paid_orders]
+      properties:
+        date: { type: string, format: date }
+        net_sales: { type: integer, format: int64, description: "pesos COP" }
+        paid_orders: { type: integer }
+
+    AnalyticsByCategory:
+      type: object
+      required: [name, revenue, units]
+      properties:
+        name: { type: string }
+        revenue: { type: integer, format: int64, description: "pesos COP" }
+        units: { type: integer }
+        gross_profit: { type: integer, format: int64, nullable: true, description: "SOLO admin; null si no hay costos" }
+
+    AnalyticsByProduct:
+      type: object
+      required: [name, units, revenue]
+      properties:
+        name: { type: string }
+        units: { type: integer }
+        revenue: { type: integer, format: int64, description: "pesos COP" }
+        gross_profit: { type: integer, format: int64, nullable: true, description: "SOLO admin; null si no hay costos" }
+
+    AnalyticsByTable:
+      type: object
+      required: [table_number, revenue, paid_orders]
+      properties:
+        table_number: { type: integer, description: "numero historico de la mesa (puede repetirse entre turnos archivados)" }
+        revenue: { type: integer, format: int64, description: "pesos COP" }
+        paid_orders: { type: integer }
+
+    AnalyticsReport:
+      type: object
+      required: [from_date, to_date, summary, by_day, by_category, by_product, by_table]
+      properties:
+        from_date: { type: string, format: date }
+        to_date: { type: string, format: date }
+        summary: { $ref: "#/components/schemas/AnalyticsSummary" }
+        by_day:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsByDay" }
+        by_category:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsByCategory" }
+        by_product:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsByProduct" }
+        by_table:
+          type: array
+          items: { $ref: "#/components/schemas/AnalyticsByTable" }
+
     # ---- Reutilizables ----
+    ErrorCode:
+      type: string
+      enum: [validation_error, unauthorized, forbidden, not_found, conflict, rate_limited, internal_error]
+
     ErrorResponse:
       type: object
+      required: [code, detail]
       properties:
-        detail: { type: string }
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+          description: "Codigo estable; la UI y los tests dependen de este valor, no del texto"
+        detail: { type: string, description: "Mensaje legible en espanol; puede cambiar de redaccion" }
 
   responses:
     Unauthorized:
@@ -495,20 +578,28 @@ paths:
   # ----------------------------------------------------------------- Mesas
   /tables:
     get:
-      summary: Lista mesas + estado
+      summary: "Lista mesas activas + estado. include_inactive=true (solo admin) incluye archivadas."
       tags: [tables]
       security: [{ cookieAuth: [] }]
+      parameters:
+        - name: include_inactive
+          in: query
+          required: false
+          schema: { type: boolean, default: false }
+          description: "Incluye mesas archivadas (solo admin; para el mesero se ignora)"
       responses:
         "200":
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TableRead" } } } }
     post:
-      summary: Crear mesa (admin)
+      summary: "Crear mesa (admin). table_number debe ser unico entre mesas ACTIVAS; se permite repetir el numero de una mesa archivada."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/TableCreate" } } }
-      responses: { "201": { description: creada } }
+      responses:
+        "201": { description: creada }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   /tables/{id}:
     patch:
@@ -521,11 +612,26 @@ paths:
         content: { application/json: { schema: { $ref: "#/components/schemas/TableUpdate" } } }
       responses: { "200": { description: actualizada } }
     delete:
-      summary: Eliminar mesa (admin)
+      summary: "Eliminar mesa (admin). 409 si tiene ordenes asociadas: usa /archive en su lugar para conservar auditoria."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
-      responses: { "204": { description: eliminada } }
+      responses:
+        "204": { description: eliminada }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /tables/{id}/archive:
+    post:
+      summary: "Archivar mesa (admin o mesero). Solo si su ultima orden esta paid o cancelled o no tiene ordenes. La mesa sale del tablero; su historial queda intacto y el numero se puede reutilizar."
+      tags: [tables]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: archivada
+          content: { application/json: { schema: { $ref: "#/components/schemas/TableRead" } } }
+        "404": { description: mesa no encontrada }
+        "409": { $ref: "#/components/responses/Conflict" }
 
   # ----------------------------------------------------------------- Ordenes
   /orders:
@@ -562,10 +668,20 @@ paths:
 
   /orders/{id}/pay:
     post:
-      summary: "Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid y mesa free. Si un producto con stock controlado no alcanza -> 409 (sin descontar nada)."
+      summary: "Registrar pago: parcial por items (allocations) o total (sin allocations). Al remaining==0 -> paid, mesa free y mesa ARCHIVADA (is_active=false). Si un producto con stock controlado no alcanza -> 409 (sin descontar nada)."
+      description: "Idempotente: si se reenvia la misma cabecera Idempotency-Key dentro de la ventana, se devuelve la respuesta original y NO se crea un segundo pago."
       tags: [orders]
       security: [{ cookieAuth: [] }]
-      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+          description: "Clave generada por el cliente por cada intencion de cobro. Reutilizarla repite la respuesta sin cobrar dos veces."
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/OrderPayment" } } }
@@ -672,6 +788,30 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/LowStockProduct" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /reports/analytics:
+    get:
+      summary: "Analitica del rango (admin + mesero, TZ America/Bogota). Agregacion en SQL. Solo ordenes paid y pagos no cancelados. cogs/gross_profit/gross_margin_pct se omiten (null) para el mesero y cuando no hay costos registrados."
+      tags: [reports]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: "Fecha inicial inclusiva. Por defecto: 30 dias atras."
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: "Fecha final inclusiva. Por defecto: hoy."
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalyticsReport" }
+        "422": { description: "Rango invalido (from > to)" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
   # ----------------------------------------------------------------- Usuarios
