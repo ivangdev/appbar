@@ -65,15 +65,16 @@ def test_create_product_admin(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    category = _create_category(client, "Cervezas")
+    suffix = uuid.uuid4().hex[:8].upper()
+    category = _create_category(client, f"Cervezas {suffix}")
     response = client.post(
         "/v1/products",
         json={
-            "name": "Poker",
+            "name": f"Poker {suffix}",
             "category_id": category["id"],
             "price": 5000,
             "cost": 3000,
-            "sku": "POK-001",
+            "sku": f"POK-{suffix}",
         },
     )
     assert response.status_code == 201
@@ -108,13 +109,20 @@ def test_admin_sees_cost(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    category = _create_category(client, "Cervezas")
-    client.post(
+    suffix = uuid.uuid4().hex[:8]
+    category = _create_category(client, f"Cervezas {suffix}")
+    created = client.post(
         "/v1/products",
-        json={"name": "Aguila", "category_id": category["id"], "price": 4000, "cost": 2500},
-    )
+        json={
+            "name": f"Aguila {suffix}",
+            "category_id": category["id"],
+            "price": 4000,
+            "cost": 2500,
+        },
+    ).json()
     products = client.get("/v1/products").json()
-    assert products[0]["cost"] == 2500
+    mine = next(p for p in products if p["id"] == created["id"])
+    assert mine["cost"] == 2500
 
 
 def test_waiter_only_sees_active_products(
@@ -136,15 +144,16 @@ def test_waiter_only_sees_active_products(
 
 def test_patch_category(client: TestClient, admin_user: User, login: Callable[[str], None]) -> None:
     login(admin_user.email)
-    category = _create_category(client, "Cervezas")
+    suffix = uuid.uuid4().hex[:8]
+    category = _create_category(client, f"Cervezas {suffix}")
 
     response = client.patch(
         f"/v1/categories/{category['id']}",
-        json={"name": "Cervezas Artesanales", "sort_order": 7},
+        json={"name": f"Cervezas Artesanales {suffix}", "sort_order": 7},
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["name"] == "Cervezas Artesanales"
+    assert body["name"] == f"Cervezas Artesanales {suffix}"
     assert body["sort_order"] == 7
 
 
@@ -152,15 +161,16 @@ def test_patch_product_and_reactivate(
     client: TestClient, admin_user: User, login: Callable[[str], None]
 ) -> None:
     login(admin_user.email)
-    category = _create_category(client, "Cervezas")
+    suffix = uuid.uuid4().hex[:8].upper()
+    category = _create_category(client, f"Cervezas {suffix}")
     created = client.post(
         "/v1/products",
         json={
-            "name": "Aguila",
+            "name": f"Aguila {suffix}",
             "category_id": category["id"],
             "price": 4000,
             "cost": 2500,
-            "sku": "AGU-001",
+            "sku": f"AGU-{suffix}",
         },
     ).json()
 

@@ -40,10 +40,10 @@ class OrderPayment(BaseModel):
 class AllocationRead(BaseModel):
     """Asignacion de un pago a un item."""
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: UUID
-    item_id: UUID = Field(validation_alias="order_item_id")
+    order_item_id: UUID = Field(serialization_alias="item_id")
     quantity: int
     amount: int
 

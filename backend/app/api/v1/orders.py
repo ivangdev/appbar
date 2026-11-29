@@ -11,7 +11,7 @@ import uuid
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -20,7 +20,7 @@ from app.core.constants import WRITE_RATE_LIMIT
 from app.core.db import get_db
 from app.core.rate_limit import limiter
 from app.models.order import Order, OrderItem
-from app.models.payment import Payment, PaymentAllocation
+from app.models.payment import Payment, PaymentAllocation, PaymentIdempotency
 from app.models.product import Product
 from app.models.table import Table
 from app.models.user import User
@@ -280,11 +280,24 @@ def pay_order(
     payload: OrderPayment,
     db: DbSession,
     user: CurrentUser,
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> PaymentResult:
     """Registra un pago parcial (con allocations) o total (sin allocations)."""
     order = order_for_update(db, id)
     if order is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Orden no encontrada")
+
+    # Idempotencia: la misma clave para la misma orden devuelve la respuesta
+    # original sin crear un segundo pago (util si el tunel/cliente reintenta).
+    if idempotency_key:
+        existing = db.scalar(
+            select(PaymentIdempotency).where(
+                PaymentIdempotency.key == idempotency_key,
+                PaymentIdempotency.order_id == id,
+            )
+        )
+        if existing is not None:
+            return PaymentResult.model_validate(existing.response_body)
     if order.status not in ACTIVE_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "La orden no esta activa")
 
@@ -359,14 +372,27 @@ def pay_order(
         item.paid_quantity += qty
 
     apply_payment_state(order, order.table)
+
+    result = PaymentResult(
+        payment=PaymentRead.model_validate(payment),
+        order=OrderRead.model_validate(order),
+        remaining=remaining_of(order),
+    )
+
+    if idempotency_key:
+        db.add(
+            PaymentIdempotency(
+                key=idempotency_key,
+                order_id=order.id,
+                payment_id=payment.id,
+                response_body=result.model_dump(mode="json"),
+            )
+        )
+
     db.commit()
     db.refresh(payment)
     db.refresh(order)
     emit_order_events("payment_made", order)
     if order.status == "paid":
         emit_order_events("order_paid", order)
-    return PaymentResult(
-        payment=PaymentRead.model_validate(payment),
-        order=OrderRead.model_validate(order),
-        remaining=remaining_of(order),
-    )
+    return result

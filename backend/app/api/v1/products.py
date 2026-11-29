@@ -1,7 +1,7 @@
 """Endpoints de productos del catalogo.
 
 - GET: mesero/admin. El mesero NO recibe `cost` (solo price).
-- POST/PUT/DELETE: solo admin.
+- POST/PUT/PATCH/DELETE: solo admin.
 """
 
 from __future__ import annotations
@@ -9,13 +9,14 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
-from app.models.category import Category
+from app.core.errors import DomainError
 from app.models.enums import UserRole
 from app.models.product import Product
 from app.models.user import User
@@ -25,8 +26,29 @@ from app.schemas.product import (
     ProductReadAdmin,
     ProductUpdate,
 )
+from app.services import catalog as catalog_service
 
 router = APIRouter(prefix="/products", tags=["products"])
+
+
+def _product_conflict(exc: IntegrityError) -> DomainError:
+    message = str(exc.orig).lower() if exc.orig else str(exc).lower()
+    if "sku" in message:
+        detail = "Ya existe un producto con ese SKU"
+    elif "category" in message:
+        detail = "Categoria no encontrada"
+    else:
+        detail = "Conflicto al guardar el producto"
+    return DomainError(code="conflict", detail=detail, status_code=409)
+
+
+def _commit_or_conflict(db: Session) -> None:
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise _product_conflict(exc) from exc
+
 
 AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
 CurrentUser = Annotated[User, Depends(get_current_user)]
@@ -62,25 +84,8 @@ def list_products(
 @router.post("", response_model=ProductReadAdmin, status_code=status.HTTP_201_CREATED)
 def create_product(payload: ProductCreate, db: DbSession, _user: AdminUser) -> Product:
     """Crea un producto (admin)."""
-    if db.get(Category, payload.category_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria no encontrada")
-
-    if payload.sku is not None:
-        duplicate = db.scalar(select(Product).where(Product.sku == payload.sku))
-        if duplicate is not None:
-            raise HTTPException(status.HTTP_409_CONFLICT, "El SKU ya existe")
-
-    product = Product(
-        name=payload.name,
-        category_id=payload.category_id,
-        price=payload.price,
-        cost=payload.cost,
-        sku=payload.sku,
-        stock=payload.stock,
-        min_stock=payload.min_stock,
-    )
-    db.add(product)
-    db.commit()
+    product = catalog_service.create_product(db, payload)
+    _commit_or_conflict(db)
     db.refresh(product)
     return product
 
@@ -95,24 +100,9 @@ def update_product(
     """Actualiza un producto (admin)."""
     product = db.get(Product, id)
     if product is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
-
-    if db.get(Category, payload.category_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria no encontrada")
-
-    if payload.sku is not None:
-        duplicate = db.scalar(select(Product).where(Product.sku == payload.sku, Product.id != id))
-        if duplicate is not None:
-            raise HTTPException(status.HTTP_409_CONFLICT, "El SKU ya existe")
-
-    product.name = payload.name
-    product.category_id = payload.category_id
-    product.price = payload.price
-    product.cost = payload.cost
-    product.sku = payload.sku
-    product.stock = payload.stock
-    product.min_stock = payload.min_stock
-    db.commit()
+        raise DomainError(code="not_found", detail="Producto no encontrado", status_code=404)
+    catalog_service.update_product(db, product, payload)
+    _commit_or_conflict(db)
     db.refresh(product)
     return product
 
@@ -127,34 +117,9 @@ def patch_product(
     """Actualiza parcialmente un producto (admin), incluido is_active/SKU."""
     product = db.get(Product, id)
     if product is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
-
-    if payload.category_id is not None and db.get(Category, payload.category_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria no encontrada")
-
-    if payload.sku is not None:
-        duplicate = db.scalar(select(Product).where(Product.sku == payload.sku, Product.id != id))
-        if duplicate is not None:
-            raise HTTPException(status.HTTP_409_CONFLICT, "El SKU ya existe")
-
-    if payload.name is not None:
-        product.name = payload.name
-    if payload.category_id is not None:
-        product.category_id = payload.category_id
-    if payload.price is not None:
-        product.price = payload.price
-    if payload.cost is not None:
-        product.cost = payload.cost
-    if "sku" in payload.model_fields_set:
-        product.sku = payload.sku
-    if "stock" in payload.model_fields_set:
-        product.stock = payload.stock
-    if payload.min_stock is not None:
-        product.min_stock = payload.min_stock
-    if payload.is_active is not None:
-        product.is_active = payload.is_active
-
-    db.commit()
+        raise DomainError(code="not_found", detail="Producto no encontrado", status_code=404)
+    catalog_service.patch_product(db, product, payload)
+    _commit_or_conflict(db)
     db.refresh(product)
     return product
 
@@ -164,7 +129,7 @@ def delete_product(id: uuid.UUID, db: DbSession, _user: AdminUser) -> None:  # n
     """Soft-delete de un producto (admin): is_active = False."""
     product = db.get(Product, id)
     if product is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Producto no encontrado")
+        raise DomainError(code="not_found", detail="Producto no encontrado", status_code=404)
 
     product.is_active = False
     db.commit()

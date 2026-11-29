@@ -112,7 +112,6 @@ def test_paying_everything_frees_table(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
-    table_status: Callable[[str], str],
 ) -> None:
     order, _ = _open_with_item(client, menu, login, waiter_user, quantity=1)
     table = menu["table"]
@@ -123,7 +122,10 @@ def test_paying_everything_frees_table(
     )
     assert paid.status_code == 200
     assert paid.json()["order"]["status"] == "paid"
-    assert table_status(table["id"]) == "free"
+
+    # La mesa se archiva al pagar: desaparece del tablero.
+    active_ids = {t["id"] for t in client.get("/v1/tables").json()}
+    assert table["id"] not in active_ids
 
 
 # ------------------------------------------------- Cancelacion auditada (soft)
@@ -188,7 +190,6 @@ def test_cancelled_payment_excluded_from_amount_paid(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
-    table_status: Callable[[str], str],
 ) -> None:
     """Dos pagos parciales: anular uno deja el otro vigente."""
     order, item = _open_with_item(client, menu, login, waiter_user, quantity=2)
@@ -220,7 +221,11 @@ def test_cancelled_payment_excluded_from_amount_paid(
     assert body["order"]["amount_paid"] == 5000
     assert body["order"]["status"] == "partially_paid"
     assert body["order"]["paid_at"] is None
-    assert table_status(table["id"]) == "occupied"
+
+    # La mesa se archivó al segundo pago (paid) y sigue archivada al cancelar
+    # el primero (no vuelve al tablero).
+    active_ids = {t["id"] for t in client.get("/v1/tables").json()}
+    assert table["id"] not in active_ids
 
 
 # ----------------------------------------------------------- Seed idempotente

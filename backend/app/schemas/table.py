@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -41,3 +42,5 @@ class TableRead(BaseModel):
     table_number: int
     label: str | None
     status: str
+    is_active: bool
+    archived_at: dt.datetime | None

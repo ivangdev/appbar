@@ -1,7 +1,7 @@
 """Endpoints de categorias del catalogo.
 
 - GET: mesero/admin (el mesero solo ve activas).
-- POST/PUT/DELETE: solo admin.
+- POST/PUT/PATCH/DELETE: solo admin.
 """
 
 from __future__ import annotations
@@ -9,22 +9,42 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
+from app.core.errors import DomainError
 from app.models.category import Category
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
+from app.services import catalog as catalog_service
 
 router = APIRouter(prefix="/categories", tags=["categories"])
 
+
+def _category_conflict() -> DomainError:
+    return DomainError(
+        code="conflict",
+        detail="Ya existe una categoria con ese nombre",
+        status_code=409,
+    )
+
+
+def _commit_or_conflict(db: Session) -> None:
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise _category_conflict() from exc
+
+
 AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
 CurrentUser = Annotated[User, Depends(get_current_user)]
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated["Session", Depends(get_db)]
 
 
 @router.get("", response_model=list[CategoryRead])
@@ -38,14 +58,9 @@ def list_categories(user: CurrentUser, db: DbSession) -> list[Category]:
 
 @router.post("", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 def create_category(payload: CategoryCreate, db: DbSession, _user: AdminUser) -> Category:
-    """Crea una categoria (admin). 409 si el nombre ya existe."""
-    exists = db.scalar(select(Category).where(Category.name == payload.name))
-    if exists is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "La categoria ya existe")
-
-    category = Category(name=payload.name, sort_order=payload.sort_order)
-    db.add(category)
-    db.commit()
+    """Crea una categoria (admin). 409 si el nombre ya existe (constraint de BD)."""
+    category = catalog_service.create_category(db, payload)
+    _commit_or_conflict(db)
     db.refresh(category)
     return category
 
@@ -60,15 +75,9 @@ def update_category(
     """Actualiza una categoria (admin)."""
     category = db.get(Category, id)
     if category is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria no encontrada")
-
-    duplicate = db.scalar(select(Category).where(Category.name == payload.name, Category.id != id))
-    if duplicate is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "La categoria ya existe")
-
-    category.name = payload.name
-    category.sort_order = payload.sort_order
-    db.commit()
+        raise DomainError(code="not_found", detail="Categoria no encontrada", status_code=404)
+    catalog_service.update_category(db, category, payload)
+    _commit_or_conflict(db)
     db.refresh(category)
     return category
 
@@ -83,22 +92,9 @@ def patch_category(
     """Actualiza parcialmente una categoria (admin), incluido is_active."""
     category = db.get(Category, id)
     if category is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria no encontrada")
-
-    if payload.name is not None:
-        duplicate = db.scalar(
-            select(Category).where(Category.name == payload.name, Category.id != id)
-        )
-        if duplicate is not None:
-            raise HTTPException(status.HTTP_409_CONFLICT, "La categoria ya existe")
-        category.name = payload.name
-
-    if payload.sort_order is not None:
-        category.sort_order = payload.sort_order
-    if payload.is_active is not None:
-        category.is_active = payload.is_active
-
-    db.commit()
+        raise DomainError(code="not_found", detail="Categoria no encontrada", status_code=404)
+    catalog_service.patch_category(db, category, payload)
+    _commit_or_conflict(db)
     db.refresh(category)
     return category
 
@@ -108,7 +104,7 @@ def delete_category(id: uuid.UUID, db: DbSession, _user: AdminUser) -> None:  # 
     """Soft-delete de una categoria (admin): is_active = False."""
     category = db.get(Category, id)
     if category is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Categoria no encontrada")
+        raise DomainError(code="not_found", detail="Categoria no encontrada", status_code=404)
 
     category.is_active = False
     db.commit()

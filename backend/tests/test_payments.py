@@ -58,7 +58,6 @@ def test_full_payment_without_allocations(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
-    table_status: Callable[[str], str],
 ) -> None:
     ctx = _setup_order(client, menu, login, waiter_user)
     order = ctx["order"]
@@ -75,8 +74,9 @@ def test_full_payment_without_allocations(
     assert body["order"]["status"] == "paid"
     assert body["order"]["paid_at"] is not None
 
-    # La mesa queda libre.
-    assert table_status(table["id"]) == "free"
+    # La mesa se archiva al pagar: no aparece en el tablero.
+    active_ids = {t["id"] for t in client.get("/v1/tables").json()}
+    assert table["id"] not in active_ids
 
 
 def test_payment_amount_must_match_allocations(
@@ -144,7 +144,6 @@ def test_cancel_payment_after_full_payment(
     menu: dict[str, object],
     waiter_user: User,
     login: Callable[[str], None],
-    table_status: Callable[[str], str],
 ) -> None:
     ctx = _setup_order(client, menu, login, waiter_user)
     order = ctx["order"]
@@ -167,8 +166,10 @@ def test_cancel_payment_after_full_payment(
     assert body["order"]["status"] == "closed"
     assert body["order"]["paid_at"] is None
 
-    # La mesa vuelve a estar ocupada (saldo pendiente > 0).
-    assert table_status(table["id"]) == "occupied"
+    # La mesa se habia archivado al pagar; al cancelar el pago sigue archivada
+    # (no vuelve al tablero).
+    active_ids = {t["id"] for t in client.get("/v1/tables").json()}
+    assert table["id"] not in active_ids
 
 
 def test_cancel_partial_payment(

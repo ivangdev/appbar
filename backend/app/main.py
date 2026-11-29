@@ -29,6 +29,7 @@ from app.api.v1.tables import router as tables_router
 from app.api.v1.users import router as users_router
 from app.api.ws import router as ws_router
 from app.core.db import get_db
+from app.core.errors import add_exception_handlers
 from app.core.rate_limit import limiter
 from app.core.websocket import manager
 
@@ -40,7 +41,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="POS Bar API", version="1.5.0", lifespan=lifespan)
+app = FastAPI(title="POS Bar API", version="1.6.0", lifespan=lifespan)
 
 # Rate limiting (slowapi): estado + manejador de error 429.
 app.state.limiter = limiter
@@ -50,6 +51,9 @@ app.add_exception_handler(
     RateLimitExceeded,
     _rate_limit_exceeded_handler,  # type: ignore[arg-type]
 )
+
+# Handlers globales de errores (DomainError, IntegrityError, validacion, ...).
+add_exception_handlers(app)
 
 API_PREFIX = "/v1"
 app.include_router(auth_router, prefix=API_PREFIX)

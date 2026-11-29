@@ -10,6 +10,7 @@ import datetime as dt
 import uuid
 from typing import TYPE_CHECKING
 
+import sqlalchemy as sa
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -85,4 +86,26 @@ class PaymentAllocation(CreatedAtMixin, Base):
     __table_args__ = (
         CheckConstraint("quantity > 0", name="ck_allocations_quantity"),
         CheckConstraint("amount >= 0", name="ck_allocations_amount"),
+    )
+
+
+class PaymentIdempotency(Base):
+    """Claves de idempotencia para POST /orders/{id}/pay.
+
+    Permite que un cliente reintente un pago (tunnel inestable) sin crear un
+    segundo cobro. La clave se genera en el cliente por cada intencion de pago.
+    """
+
+    __tablename__ = "payment_idempotency"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    order_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    payment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("payments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    response_body: Mapped[dict[str, object]] = mapped_column(sa.JSON, nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
     )

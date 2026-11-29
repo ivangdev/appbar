@@ -50,10 +50,11 @@ def recalc_order(order: Order) -> None:
 def apply_payment_state(order: Order, table: Table) -> None:
     """Ajusta estado de la orden y de la mesa segun los pagos aplicados.
 
-    La mesa solo se libera cuando la orden queda `paid` (o se cancela, lo que
-    maneja el endpoint). Una orden activa vacia sigue manteniendo la mesa
-    ocupada: si la mesa dijera "libre" pero existiera una orden activa, abrir
-    otra daria 409 y el tablero mentiria.
+    La mesa se libera y se ARCHIVA cuando la orden queda `paid` (PDR v1.6):
+    asi desaparece del tablero y el numero puede reutilizarse. Si se cancela un
+    pago y vuelve a haber saldo pendiente, la mesa vuelve a `occupied` (la mesa
+    archivada no se reactiva: es una nueva mesa con el mismo numero la que se
+    usara cuando el cliente la cree).
     """
     recalc_order(order)
     remaining = remaining_of(order)
@@ -72,6 +73,9 @@ def apply_payment_state(order: Order, table: Table) -> None:
 
     is_paid = order.status == OrderStatus.PAID.value
     table.status = TableStatus.FREE.value if is_paid else TableStatus.OCCUPIED.value
+    if is_paid and table.is_active:
+        table.is_active = False
+        table.archived_at = dt.datetime.now(dt.UTC)
 
 
 def active_order_for_table(db: Session, table_id: object) -> Order | None:
