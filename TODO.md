@@ -170,7 +170,7 @@ Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5
 - [x] Frontend construye y pasa lint + tsc + vitest (21 tests)
 - [x] E2E 10/10 (escritorio + móvil) y auditoría de producción sin vulnerabilidades
 
-## Cierre operativo (post-v1.0.0) — en curso
+## Cierre operativo (post-v1.0.0) — Fases 1-5 HECHAS, deploy Fase 4 pendiente
 - [x] **Fase 1 — Verificación local y regresión** (2026-11-27): aislamiento de tests
       contra BD con datos reales (34 fallos → 0), property-based de invariantes de
       dinero (Hypothesis), helper `lib/payment.ts` probado, `infra/smoke.sh`
@@ -195,8 +195,18 @@ Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5
   - [x] Stock por producto (nullable), alerta de mínimo, descuento al cobrar,
         restauración al cancelar pago, reporte de stock bajo.
   - [x] Tests backend 90, frontend lint/build/vitest OK.
+  - [ ] **Pendiente manual:** desplegar v1.5.0 en el VPS (`git pull` +
+        `docker compose up --build -d`, ver `DEPLOY.md` §5).
   - [ ] Aceptación con el cliente (`docs/ACEPTACION.md`) y smoke autenticado
         contra producción (requiere password de admin real).
+- [x] **Fase 5 — Cierre documental** (2026-11-29):
+  - [x] `docs/DEPLOY.md`: procedimiento de actualización a v1.5.0, migración
+        automática, Quick Tunnel vs. túnel nombrado, checklist ampliado.
+  - [x] `docs/OPERACION.md`: runbook diario (roles, mesas, inventario, corte,
+        usuarios, resolución de problemas).
+  - [x] `docs/ACEPTACION.md`: v1.5.0 con 7 casos de inventario y firma.
+  - [x] `CHANGELOG.md`: versión 1.5.0 documentada.
+  - [x] Verificación final: backend/frontend/E2E/seguridad en verde.
 
 ## Incidencias
 - [x] Reparados `app/api/v1/auth.py` y `app/schemas/user.py` (habían quedado como

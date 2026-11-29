@@ -1,4 +1,4 @@
-# Checklist de aceptación — POS Bar v1.0.0
+# Checklist de aceptación — POS Bar v1.5.0
 
 Para firmar la entrega. Cada paso se ejecuta en el entorno final (VPS) con un
 usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
@@ -44,14 +44,26 @@ usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
 | 4.2 | Exportar CSV | Descarga `corte-YYYY-MM-DD.csv`, abre en Excel con acentos | |
 | 4.3 | Consultar `/orders` con otra fecha | Historial coherente con los pagos del día | |
 
-## 5. Operación
+## 5. Inventario (v1.5)
 
 | # | Prueba | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| 5.1 | Ejecutar `infra/backup.sh` | Se crea `backups/posbar-<fecha>.dump` | |
-| 5.2 | Ejecutar `infra/restore.sh <backup>` | Restaura tras confirmar; `/health/ready` en verde | |
-| 5.3 | Reiniciar el servidor/VPS | Los contenedores arrancan solos, migraciones y seed idempotentes | |
-| 5.4 | Revisar logs del stack | Sin 5xx y sin errores de WebSocket | |
+| 5.1 | Admin crea producto con stock 5 y mínimo 2 | Se ve stock 5, sin badge "bajo" | |
+| 5.2 | Mesero ve el mismo producto en el catálogo | No aparece stock, mínimo ni alerta | |
+| 5.3 | Mesero cobra 2 unidades | Stock baja a 3 al recargar Admin → Productos | |
+| 5.4 | Admin anula ese pago | Stock vuelve a 5 | |
+| 5.5 | Producto con stock 1, se intenta cobrar 2 unidades | Error 409 "Stock insuficiente", stock sigue en 1 | |
+| 5.6 | Bajar stock a 1 con mínimo 2 | Badge "bajo" y el producto aparece en Admin → Inventario | |
+| 5.7 | Producto sin stock (campo vacío) | Se cobra normalmente, sigue sin control de stock | |
+
+## 6. Operación
+
+| # | Prueba | Resultado esperado | ✅/❌ |
+|---|---|---|---|
+| 6.1 | Ejecutar `infra/backup.sh` | Se crea `backups/posbar-<fecha>.dump` | |
+| 6.2 | Ejecutar `infra/restore.sh <backup>` | Restaura tras confirmar; `/health/ready` en verde | |
+| 6.3 | Reiniciar el servidor/VPS | Los contenedores arrancan solos, migraciones y seed idempotentes | |
+| 6.4 | Revisar logs del stack | Sin 5xx y sin errores de WebSocket | |
 
 ## Firma
 

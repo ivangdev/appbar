@@ -257,6 +257,38 @@ cd infra && docker compose -f docker-compose.yml -f docker-compose.prod.yml \
 `NEXT_PUBLIC_API_URL` es un *build arg*: si cambia, hay que recrear la imagen
 de frontend (`--build`).
 
+#### Actualización a v1.5.0 (inventario simple, Fase 4)
+
+La migración `35e543c91680` (columnas `products.stock` y `products.min_stock`)
+se aplica automáticamente al arrancar el backend (`alembic upgrade head`).
+No hay que hacer nada manual en la BD.
+
+Procedimiento recomendado, con verificación:
+
+```bash
+cd ~/app-bar
+git pull origin main                      # trae los commits de la Fase 4
+
+cd infra
+docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+  --profile proxy up -d --build           # reconstruye backend y frontend
+
+# Esperar a que ambos estén healthy
+docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
+
+# Confirmar que la migración quedó aplicada
+docker compose exec backend alembic current   # debe mostrar 35e543c91680 (head)
+
+# Verificar la URL pública (Quick Tunnel vigente)
+URL=$(journalctl --user -u cloudflared-posbar.service --no-pager -n 80 \
+  | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1)
+curl -fsS "$URL/health/ready"                # {"status":"ready"}
+```
+
+Si el Quick Tunnel se reinició y cambió de URL, vuelve a leerla con el último
+comando y compártela con el cliente. La URL estable definitiva llegará con el
+túnel nombrado (§3.2).
+
 ## 6. Desarrollo local
 
 ```bash
@@ -342,6 +374,8 @@ Recomendaciones:
 - [ ] Backup automático configurado + restore probado
 - [ ] Logs sin errores 5xx en el smoke test (`docs/ACEPTACION.md`)
 - [ ] Usuarios reales creados y usuarios demo desactivados
+- [ ] Migración v1.5 aplicada (`alembic current` = `35e543c91680`)
+- [ ] Pestaña "Inventario" visible para el admin con alertas de stock bajo
 
 ## 12. Troubleshooting
 
