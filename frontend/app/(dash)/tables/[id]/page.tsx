@@ -252,7 +252,7 @@ export default function OrderPage() {
                 : "Abriendo la orden..."}
             </p>
             <Button onClick={openOrder}>Abrir orden</Button>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
           </CardContent>
         </Card>
       </div>
@@ -303,7 +303,9 @@ export default function OrderPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {order.items.length === 0 && (
-              <p className="text-sm text-slate-500">Sin items todavia.</p>
+              <p className="text-sm text-muted-foreground">
+                Sin items todavia.
+              </p>
             )}
             {order.items.map((item) => {
               const pending = item.quantity - item.paid_quantity;

@@ -18,7 +18,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
   }, [loading, user, router]);
 
   if (loading || !user) {
-    return <div className="p-8 text-sm text-slate-500">Cargando...</div>;
+    return <div className="p-8 text-sm text-muted-foreground">Cargando...</div>;
   }
   return <>{children}</>;
 }

@@ -616,7 +616,7 @@ function Inventory({ onError }: { onError: (e: string | null) => void }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {isLoading ? (
-          <p className="text-sm text-slate-500">Cargando...</p>
+          <p className="text-sm text-muted-foreground">Cargando...</p>
         ) : data.length === 0 ? (
           <p className="text-sm text-success">
             No hay productos con stock bajo.

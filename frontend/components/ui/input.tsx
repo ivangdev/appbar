@@ -21,7 +21,7 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
     <label
       data-slot="label"
       className={cn(
-        "text-sm font-medium text-slate-600 select-none",
+        "text-sm font-medium text-muted-foreground select-none",
         className,
       )}
       {...props}
@@ -29,7 +29,11 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
   );
 }
 
-function Select({ className, children, ...props }: React.ComponentProps<"select">) {
+function Select({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"select">) {
   return (
     <select
       data-slot="select"

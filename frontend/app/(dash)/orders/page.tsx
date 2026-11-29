@@ -17,7 +17,11 @@ const METHOD_LABELS: Record<string, string> = {
 
 export default function OrdersHistoryPage() {
   const [date, setDate] = useState(todayBogota());
-  const { data: orders = [], isLoading, isError } = useQuery({
+  const {
+    data: orders = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["orders-history", date],
     queryFn: () => ordersApi.history(date),
   });
@@ -47,7 +51,7 @@ export default function OrdersHistoryPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-lg font-semibold">Historial de ordenes</h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted-foreground">
             {orders.length} ordenes · {formatCOP(total)} en consumo
           </p>
         </div>
@@ -63,16 +67,18 @@ export default function OrdersHistoryPage() {
         </div>
       </div>
 
-      {isLoading && <p className="text-sm text-slate-500">Cargando...</p>}
+      {isLoading && (
+        <p className="text-sm text-muted-foreground">Cargando...</p>
+      )}
       {isError && (
-        <p className="rounded bg-red-50 p-2 text-sm text-red-600">
+        <p className="rounded border border-destructive/20 bg-destructive/10 p-2 text-sm text-destructive">
           No se pudo cargar el historial.
         </p>
       )}
 
       {!isLoading && orders.length === 0 && (
         <Card>
-          <CardContent className="p-6 text-sm text-slate-500">
+          <CardContent className="p-6 text-sm text-muted-foreground">
             No hay ordenes registradas para esa fecha.
           </CardContent>
         </Card>
@@ -84,7 +90,7 @@ export default function OrdersHistoryPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle>Mesa {tableNumber(order.table_id)}</CardTitle>
               <div className="flex items-center gap-3">
-                <span className="text-sm text-slate-500">
+                <span className="text-sm text-muted-foreground">
                   Total {formatCOP(order.total_amount)} · Pagado{" "}
                   {formatCOP(order.amount_paid)}
                 </span>
@@ -94,13 +100,13 @@ export default function OrdersHistoryPage() {
           </CardHeader>
           <CardContent>
             <details className="group">
-              <summary className="cursor-pointer text-sm text-slate-500 hover:text-slate-700">
+              <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
                 Ver detalle ({order.items.length} items ·{" "}
                 {order.payments.length} pagos)
               </summary>
               <div className="mt-3 grid gap-4 md:grid-cols-2">
                 <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">
+                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground/70">
                     Consumo
                   </p>
                   <ul className="flex flex-col gap-1 text-sm">
@@ -109,10 +115,13 @@ export default function OrdersHistoryPage() {
                         <span>
                           {item.quantity} × {productName(item.product_id)}
                           {item.notes ? (
-                            <span className="text-slate-400"> · {item.notes}</span>
+                            <span className="text-muted-foreground/60">
+                              {" "}
+                              · {item.notes}
+                            </span>
                           ) : null}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="text-muted-foreground">
                           {formatCOP(item.total_price)}
                         </span>
                       </li>
@@ -120,7 +129,7 @@ export default function OrdersHistoryPage() {
                   </ul>
                 </div>
                 <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">
+                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground/70">
                     Pagos
                   </p>
                   <ul className="flex flex-col gap-1 text-sm">
@@ -128,7 +137,9 @@ export default function OrdersHistoryPage() {
                       <li
                         key={payment.id}
                         className={
-                          payment.cancelled_at ? "text-slate-400 line-through" : ""
+                          payment.cancelled_at
+                            ? "text-muted-foreground/60 line-through"
+                            : ""
                         }
                       >
                         {formatCOP(payment.amount)} ·{" "}
@@ -137,7 +148,7 @@ export default function OrdersHistoryPage() {
                       </li>
                     ))}
                     {order.payments.length === 0 && (
-                      <li className="text-slate-500">Sin pagos.</li>
+                      <li className="text-muted-foreground">Sin pagos.</li>
                     )}
                   </ul>
                 </div>

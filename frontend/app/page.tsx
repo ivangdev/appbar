@@ -17,5 +17,5 @@ export default function HomePage() {
     if (!loading) router.replace(user ? "/tables" : "/login");
   }, [loading, user, router]);
 
-  return <div className="p-8 text-sm text-slate-500">Cargando...</div>;
+  return <div className="p-8 text-sm text-muted-foreground">Cargando...</div>;
 }

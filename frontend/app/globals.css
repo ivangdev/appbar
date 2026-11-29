@@ -33,6 +33,7 @@
   --color-occupied: var(--occupied);
   --color-paid: var(--paid);
   --color-closed: var(--closed);
+  --color-overlay: var(--overlay);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -68,6 +69,7 @@
   --occupied: oklch(0.7 0.18 50);
   --paid: oklch(0.6 0.18 145);
   --closed: oklch(0.65 0 0);
+  --overlay: black;
   --radius: 0.625rem;
 }
 
