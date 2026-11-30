@@ -53,6 +53,11 @@ def get_current_user(
     if user is None or not user.is_active:
         raise _CREDENTIALS_ERROR
 
+    # Si el rol del JWT difiere del rol actual del usuario (p. ej. se le
+    # quito admin), forzamos re-login para evitar privilegios obsoletos.
+    if payload.get("role") != user.role:
+        raise _CREDENTIALS_ERROR
+
     return user
 
 

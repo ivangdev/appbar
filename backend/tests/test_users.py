@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from fastapi.testclient import TestClient
 
+from app.core.security import ACCESS_COOKIE_NAME
 from app.models.user import User
 
 
@@ -130,3 +131,27 @@ def test_admin_resets_user_password(
         json={"email": "reset@posbar.com", "password": "secret12345"},
     )
     assert old.status_code == 401
+
+
+def test_role_change_invalidates_existing_token(
+    client: TestClient,
+    admin_user: User,
+    waiter_user: User,
+    login: Callable[[str], None],
+) -> None:
+    """Si el rol de un usuario cambia, sus tokens activos se invalidan."""
+    login(waiter_user.email)
+    waiter_token = client.cookies.get(ACCESS_COOKIE_NAME)
+    assert waiter_token
+
+    login(admin_user.email)
+    promoted = client.patch(f"/v1/users/{waiter_user.id}", json={"role": "admin"})
+    assert promoted.status_code == 200
+    assert promoted.json()["role"] == "admin"
+
+    # El token anterior del mesero ya no es valido porque su rol cambio.
+    stale = client.get(
+        "/v1/auth/me",
+        headers={"cookie": f"{ACCESS_COOKIE_NAME}={waiter_token}"},
+    )
+    assert stale.status_code == 401

@@ -2,6 +2,28 @@
 
 Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a Changelog*.
 
+## [1.7.2] — 2026-11-30
+
+Endurecimiento de seguridad antes de exposicion publica.
+
+### Seguridad
+- Rate-limit: clave por `X-Real-IP` fijado por Caddy; ignora `X-Forwarded-For`
+  falsificado. Tests con XFF aleatorio siguen dando 429.
+- Sesion: `get_current_user` compara `payload["role"]` con `user.role`; un
+  cambio de rol invalida tokens activos.
+- CSV: neutraliza inyeccion de formulas (`= + - @ TAB CR`) con apostrofo.
+- Caddy: anade CSP y fija `X-Real-IP` en todos los `reverse_proxy`.
+- Infra: `docker-compose.prod.yml` elimina la publicacion de puertos de
+  backend, frontend y db; solo Caddy expone 80/443.
+
+### Tests
+- Nuevos tests: `tests/test_rate_limit.py` (XFF spoofing),
+  `tests/test_users.py` (rol invalida token), `frontend/tests/csv.test.ts`.
+
+### Documentacion
+- `docs/AUDIT.md`: actualizado a v1.7.2; P1.1/P1.2/P1.3 marcados como
+  corregidos; sin P0/P1 abiertos.
+
 ## [1.7.1] — 2026-11-29 (en progreso)
 
 Rebrand a **Bolirana Los Bros** (el nombre real del negocio) sin tocar identificadores técnicos.

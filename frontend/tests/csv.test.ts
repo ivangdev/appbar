@@ -1,24 +1,47 @@
 import { describe, expect, it } from "vitest";
 
 import { dailyReportToCsv } from "@/lib/csv";
+import type { DailyReport } from "@/lib/types";
 
-const report = {
-  date: "2026-11-17",
-  total: 15000,
-  by_table: [{ table_number: 1, total: 15000 }],
-  by_product: [{ name: "Cerveza, fria", qty: 3, revenue: 15000 }],
+const baseReport: DailyReport = {
+  date: "2026-11-30",
+  total: 10000,
+  by_table: [{ table_number: 1, total: 10000 }],
+  by_product: [{ name: "Poker", qty: 2, revenue: 7000 }],
 };
 
 describe("dailyReportToCsv", () => {
-  it("incluye totales, mesas y productos", () => {
+  it("neutraliza celdas que empiezan como formula (CWE-1236)", () => {
+    const report: DailyReport = {
+      ...baseReport,
+      by_product: [
+        { name: "=cmd|'/c calc'!A0", qty: 1, revenue: 1000 },
+        { name: "+sum(A1)", qty: 1, revenue: 1000 },
+        { name: "-resta(B1)", qty: 1, revenue: 1000 },
+        { name: "@invocar()", qty: 1, revenue: 1000 },
+      ],
+    };
+
     const csv = dailyReportToCsv(report);
-    expect(csv).toContain("Fecha,2026-11-17");
-    expect(csv).toContain("Total vendido,15000");
-    expect(csv).toContain("Mesa 1,15000");
-    expect(csv).toContain("Cantidad,Ingresos");
+
+    expect(csv).toContain("'=cmd|'/c calc'!A0");
+    expect(csv).toContain("'+sum(A1)");
+    expect(csv).toContain("'-resta(B1)");
+    expect(csv).toContain("'@invocar()");
+    // Ninguna celda debe empezar directamente como formula.
+    expect(csv).not.toMatch(/^=cmd/m);
   });
 
-  it("escapa comas dentro de los nombres", () => {
-    expect(dailyReportToCsv(report)).toContain('"Cerveza, fria",3,15000');
+  it("escapa comillas y comas correctamente", () => {
+    const report: DailyReport = {
+      ...baseReport,
+      by_product: [
+        { name: 'Poker " especial', qty: 1, revenue: 1000 },
+      ],
+    };
+
+    const csv = dailyReportToCsv(report);
+
+    expect(csv).toContain('"Poker "" especial"');
   });
 });

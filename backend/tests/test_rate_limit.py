@@ -24,11 +24,35 @@ def limited_client(client: TestClient) -> Generator[TestClient, None, None]:
 def test_login_rate_limited(limited_client: TestClient) -> None:
     """Tras superar el limite de intentos, el login responde 429."""
     limit = int(AUTH_RATE_LIMIT.split("/")[0])
-    payload = {"email": "nadie@posbar.com", "password": "malapassword"}
+    payload = {"email": "nadie@ejemplo.com", "password": "malapassword"}
 
     for _ in range(limit):
         response = limited_client.post("/v1/auth/token", json=payload)
         assert response.status_code == 401
 
     blocked = limited_client.post("/v1/auth/token", json=payload)
+    assert blocked.status_code == 429
+
+
+def test_login_rate_limit_ignores_spoofed_xff(
+    limited_client: TestClient,
+) -> None:
+    """Un atacante que rota X-Forwarded-For no evade el bucket por IP real."""
+    limit = int(AUTH_RATE_LIMIT.split("/")[0])
+    payload = {"email": "nadie@ejemplo.com", "password": "malapassword"}
+
+    for i in range(limit):
+        # X-Forwarded-For cambia en cada peticion; X-Real-IP no viene de un proxy de confianza.
+        response = limited_client.post(
+            "/v1/auth/token",
+            json=payload,
+            headers={"X-Forwarded-For": f"1.2.3.{i}"},
+        )
+        assert response.status_code == 401
+
+    blocked = limited_client.post(
+        "/v1/auth/token",
+        json=payload,
+        headers={"X-Forwarded-For": "9.9.9.9"},
+    )
     assert blocked.status_code == 429

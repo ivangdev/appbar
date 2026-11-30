@@ -1,8 +1,8 @@
-# Auditoría de seguridad, accesibilidad y datos — Bolirana Los Bros v1.7.1
+# Auditoría de seguridad, accesibilidad y datos — Bolirana Los Bros v1.7.2
 
-Fecha: 2026-11-29 · Commit auditado: `1db060e` · Perímetro: repositorio
+Fecha: 2026-11-30 · Commit auditado: `488d1f5` · Perímetro: repositorio
 `app-bar` + despliegue local docker-compose (stack `posbar-*`) + contrato
-`specs/openapi.yaml` v1.7.1.
+`specs/openapi.yaml` v1.7.2.
 
 ## Metodología
 
@@ -17,17 +17,16 @@ Fecha: 2026-11-29 · Commit auditado: `1db060e` · Perímetro: repositorio
 
 ## Veredicto
 
-| Severidad | Abiertos | Corregidos en v1.7.1 |
+| Severidad | Abiertos | Corregidos en v1.7.2 |
 |---|---:|---:|
 | **P0** (bloqueador) | 0 | 0 |
-| **P1** (debe corregirse) | 3 | 0 |
+| **P1** (debe corregirse) | 0 | 3 |
 | **P2** (higiene / mejora) | 5 | 2 |
 
-No hay hallazgos **P0** abiertos. Los dos hallazgos de bajo riesgo
-identificados en el alcance acordado (validación de `Origin` en WebSocket y
-cierre de conexiones al logout) quedaron **corregidos y cubiertos por tests** en
-esta misma versión. El contrato pasa de 1.7.0 a **1.7.1** sin cambios de forma
-(solo metadatos de marca/versión).
+No hay hallazgos **P0** ni **P1** abiertos. Los tres P1 (rate-limit por IP,
+rol obsoleto del JWT e inyección de fórmulas en CSV) quedaron **corregidos y
+cubiertos por tests** en v1.7.2. El contrato pasa de 1.7.1 a **1.7.2** sin
+cambios de forma.
 
 ---
 
@@ -35,9 +34,9 @@ esta misma versión. El contrato pasa de 1.7.0 a **1.7.1** sin cambios de forma
 
 | ID | Sev. | Ámbito | Hallazgo | Estado |
 |---|---|---|---|---|
-| P1.1 | P1 | Seguridad / API | La clave de rate-limit por IP se puede falsificar vía `X-Forwarded-For` | Abierto |
-| P1.2 | P1 | Seguridad / sesión | El rol del JWT queda obsoleto hasta 24 h tras una degradación de rol | Abierto |
-| P1.3 | P1 | Seguridad / datos | Inyección de fórmulas en el CSV del corte del día (CWE-1236) | Abierto |
+| P1.1 | P1 | Seguridad / API | La clave de rate-limit por IP se puede falsificar vía `X-Forwarded-For` | **Corregido** |
+| P1.2 | P1 | Seguridad / sesión | El rol del JWT queda obsoleto hasta 24 h tras una degradación de rol | **Corregido** |
+| P1.3 | P1 | Seguridad / datos | Inyección de fórmulas en el CSV del corte del día (CWE-1236) | **Corregido** |
 | P2.1 | P2 | Seguridad / WS | Handshake WS sin validación de `Origin` | **Corregido** |
 | P2.2 | P2 | Seguridad / WS | El logout no cerraba los WS activos del usuario | **Corregido** |
 | P2.3 | P2 | Arquitectura | Identificadores técnicos siguen con la marca antigua (`posbar`) | Aceptado (deuda D1) |
@@ -60,59 +59,49 @@ esta misma versión. El contrato pasa de 1.7.0 a **1.7.1** sin cambios de forma
 | Costos ocultos al mesero | `services/analytics.py:5-8` y `api/v1/products.py:58-71`: `cost`/margen se serializan solo para admin. | OK |
 | Idempotencia de pagos | `api/v1/orders.py:283-300,388-396`: `Idempotency-Key` por orden, mismo payment y respuesta en la misma transacción. | OK |
 | Cancelación auditada | `models/payment.py:49-57` + `api/v1/payments.py:76`: soft-cancel con `cancelled_at`/`cancelled_by`; el pago no se borra ni suma al total cobrado. | OK |
-| Headers HTTP | `infra/Caddyfile:17-24`: HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `-Server`. | OK |
+| Headers HTTP | `infra/Caddyfile:17-24`: HSTS, CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `-Server`. | OK |
+| Superficie de red | `infra/docker-compose.prod.yml`: backend/frontend/db sin puertos publicados; solo Caddy expone 80/443. | OK |
+| Rate-limit real | `core/rate_limit.py:26-62`: clave por `X-Real-IP` fijado por Caddy; ignora `X-Forwarded-For` falsificado; tests con XFF aleatorio. | OK |
+| Rol JWT fresco | `api/deps.py:52-61`: compara `payload["role"]` con `user.role`; token obsoleto → 401. | OK |
+| CSV seguro | `frontend/lib/csv.ts:4-18`: neutraliza `= + - @ TAB CR` con `'`. | OK |
 | Secretos | `.gitignore:19-22` excluye `.env*`; `gitleaks` en CI (`.github/workflows/ci.yml:197-200`). Ningún password/JWT real versionado. | OK |
 | Validación de producción | `core/config.py:74-96`: falla al arrancar si `JWT_SECRET` débil, `COOKIE_SECURE=False`, password admin de ejemplo o `SEED_DEMO_USERS=True`. | OK |
 | Dependencias | CI ejecuta `pip-audit`, `npm audit --omit=dev`, `trivy` (vuln/secret/misconfig). | Configurado |
-| Testing | 115 tests backend, 49 unitarios frontend, 37 E2E (3 skipped) · `ruff check`/`format`, `mypy --strict`, ESLint, `next build`. | OK |
+| Testing | 117 tests backend, 49 unitarios frontend, 37 E2E (3 skipped) · `ruff check`/`format`, `mypy --strict`, ESLint, `next build`. | OK |
 
-### 1.2 Hallazgos abiertos
+### 1.2 Hallazgos corregidos en v1.7.2
 
-#### P1.1 — Rate-limit por IP falsificable vía `X-Forwarded-For`
+#### P1.1 — Rate-limit por IP real (antes falsificable vía `X-Forwarded-For`)
 
-- **Evidencia**: `backend/app/core/rate_limit.py:5,26-29` usa `slowapi.util.get_remote_address`,
-  que lee el **primer** valor de `X-Forwarded-For`. `infra/Caddyfile:29,53,71`
-  y `frontend/next.config.ts:14-19` reenvían sin restringir cabeceras
-  `Forwarded`; el propio comentario de `rate_limit.py` asume que la IP es
-  confiable.
-- **Impacto**: un atacante que envía `X-Forwarded-For: <IP aleatoria>` obtiene
-  un bucket nuevo en cada intento y puede evadir el límite de
-  `POST /v1/auth/token` (`AUTH_RATE_LIMIT`) → fuerza bruta de credenciales.
-  OWASP ASVS 2.2.1 / Top 10 A07:2021.
-- **Remediación**: configurar `trusted_proxies` en Caddy y derivar la IP del
-  último hop de confianza (o usar `request.client.host` con el proxy
-  correctamente saneado); añadir test con cabecera XFF suplantada. No se aplicó
-  en v1.7.1 para no alterar el contrato ni la configuración de red sin
-  validación en VPS.
-- **Estado**: **Abierto**.
+- **Corrección**: `backend/app/core/rate_limit.py:26-62` ahora usa `X-Real-IP`
+  fijado por Caddy (`header_up X-Real-IP {client_ip}` en `infra/Caddyfile`)
+  y **ignora** `X-Forwarded-For`. Solo acepta `X-Real-IP` cuando el peer
+  inmediato es una red privada/proxy de confianza.
+- **Tests**: `tests/test_rate_limit.py:37` (`test_login_rate_limit_ignores_spoofed_xff`):
+  rotar `X-Forwarded-For` no evade el bucket.
+- **Estado**: **Corregido**.
 
-#### P1.2 — Rol del JWT obsoleto tras degradación
+#### P1.2 — Rol del JWT invalidado al cambiar
 
-- **Evidencia**: `core/security.py:35-44` incluye `"role"` en el token con
-  `exp = now + 24 h`. `api/deps.py:52-56` recarga el usuario y verifica
-  `is_active`, pero **no compara** `payload["role"]` con `user.role`. La
-  degradación de rol en `api/v1/users.py:117-118` tarda hasta 24 h en reflejarse
-  en tokens ya emitidos (la desactivación sí es inmediata).
-- **Impacto**: un administrador degradado a mesero conserva privilegios de
-  admin hasta que expira su token. OWASP ASVS 3.2 / Session Management.
-- **Remediación**: en `get_current_user`, rechazar o recalcular el rol cuando
-  `payload.get("role") != user.role`; alternativamente incluir un `token_version`
-  en el usuario o reducir `ACCESS_TOKEN_EXPIRE_HOURS`.
-- **Estado**: **Abierto** (mitigado parcialmente: solo un admin puede degradar
-  roles y la desactivación es inmediata).
+- **Corrección**: `api/deps.py:52-61` compara `payload["role"]` con
+  `user.role`; si difieren, responde 401 y fuerza re-login.
+- **Tests**: `tests/test_users.py:135`
+  (`test_role_change_invalidates_existing_token`): promover un mesero invalida
+  su token anterior.
+- **Estado**: **Corregido**.
 
-#### P1.3 — Inyección de fórmulas en CSV
+#### P1.3 — CSV sin inyección de fórmulas
 
-- **Evidencia**: `frontend/lib/csv.ts:4-7,23` escapa comillas, comas y saltos de
-  línea, pero **no neutraliza** campos que empiezan por `=`, `+`, `-` o `@`.
-  `dailyReportToCsv` incluye `row.name` (nombre de producto controlado por
-  admin) y `table_number`. CWE-1236.
-- **Impacto**: un nombre de producto con una fórmula se ejecuta al abrir el
-  CSV en Excel/LibreOffice (fuga de datos del equipo del cajero). Requiere que
-  un admin cree ese nombre y que alguien abra el archivo.
-- **Remediación**: anteponer `'` a los campos que empiecen por `[=+\-@\t\r]` y
-  añadir test unitario en `frontend/tests/csv.test.ts`.
-- **Estado**: **Abierto**.
+- **Corrección**: `frontend/lib/csv.ts:4-18` antepone `'` a celdas que
+  empiezan por `= + - @ TAB CR`.
+- **Tests**: `frontend/tests/csv.test.ts` valida fórmulas neutralizadas y
+  escaping de comillas.
+- **Estado**: **Corregido**.
+
+### 1.3 Hallazgos abiertos
+
+Solo quedan P2 documentados en la tabla de arriba (deuda D1, accesibilidad AAA,
+backup offsite, eventos WS sin filtro por rol y no-CSRF por `SameSite=Lax`).
 
 ---
 
@@ -195,9 +184,9 @@ añaden roles invitados, hay que filtrar por rol/mesa. **Estado: Abierto**.
 | Artefacto | Valor | Evidencia |
 |---|---|---|
 | `specs/PDR.yaml` | `meta.name: Bolirana Los Bros` | Parse YAML correcto. |
-| `specs/openapi.yaml` | `info.title: Bolirana Los Bros API`, `version: 1.7.1` | Parse YAML correcto. |
-| FastAPI | `title="Bolirana Los Bros API"`, `version="1.7.1"` | `app.openapi()["info"]` servido. |
-| `frontend/package.json` | `1.7.1` | — |
+| `specs/openapi.yaml` | `info.title: Bolirana Los Bros API`, `version: 1.7.2` | Parse YAML correcto. |
+| FastAPI | `title="Bolirana Los Bros API"`, `version="1.7.2"` | `app.openapi()["info"]` servido. |
+| `frontend/package.json` | `1.7.2` | — |
 | Tipos TS | 0 líneas no-comentario diferentes tras `npm run gen:types` | Hash estable en dos regeneraciones. |
 | Forma del contrato | **Sin cambios** (solo `info` y un `@example` de email) | `git diff -U0 frontend/lib/api-types.ts`. |
 
@@ -214,28 +203,24 @@ registrado como deuda consciente, no como defecto funcional.
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/ -x -q` | **115 passed** |
+| `pytest tests/ -x -q` | **117 passed** |
 | `ruff check app/ tests/` + `ruff format --check` | All checks passed / 69 archivos formateados |
 | `mypy app --strict` | Success: no issues found in 47 source files |
 | `npm run lint` / `npm run test` / `npm run build` | ESLint limpio · 49 tests · build OK |
 | `npx playwright test` | **37 passed / 3 skipped** |
 | `npm run gen:types` (×2) | Mismo hash · 0 líneas no-comentario en diff |
-| `app.openapi()["info"]` | `Bolirana Los Bros API 1.7.1` |
+| `app.openapi()["info"]` | `Bolirana Los Bros API 1.7.2` |
 | Playwright visual (contenedor reconstruido) | Login, metadata y nav muestran la marca |
 
 ---
 
 ## 7. Priorización recomendada
 
-1. **P1.1** — fijar `trusted_proxies` en Caddy y sanear XFF antes de exponer el
-   POS a Internet sin un WAF delante.
-2. **P1.2** — validar el rol del JWT contra la BD en `get_current_user`.
-3. **P1.3** — neutralizar fórmulas en `frontend/lib/csv.ts` + test.
-4. **P2.5** — backup offsite cifrado y restore drill trimestral.
-5. **P2.4** — targets 44 px globales + axe en CI.
-6. **P2.6** — filtrar eventos WS por rol/mesa si se añaden perfiles invitados.
+1. **P2.5** — backup offsite cifrado y restore drill trimestral.
+2. **P2.4** — targets 44 px globales + axe en CI.
+3. **P2.6** — filtrar eventos WS por rol/mesa si se añaden perfiles invitados.
 
-**Conclusión**: la versión 1.7.1 es apta para el uso previsto (POS interno de
-la bolirana) y cierra los riesgos de WS incluidos en el alcance. Antes de una
-exposición pública amplia o de incorporar usuarios externos, deben resolverse
-los tres hallazgos P1.
+**Conclusión**: la versión 1.7.2 cierra todos los hallazgos P0/P1 y deja la app
+pública (login) con rate-limit robusto, sesiones que invalidan cambios de rol,
+CSV seguro y superficie de red reducida (solo 80/443). Los P2 restantes son de
+higiene y accesibilidad, no bloquean el uso.

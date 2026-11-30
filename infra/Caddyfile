@@ -8,6 +8,11 @@
 #   /ws/*      -> backend  (WebSocket: NO pasa por el proxy de Next)
 #   /health*   -> backend  (liveness/readiness para monitoreo)
 #   /*         -> frontend (Next reenvia /api/* al backend server-side)
+#
+# Seguridad:
+# - Caddy fija X-Real-IP con la IP real del cliente; el backend ignora
+#   X-Forwarded-For para rate limiting.
+# - Headers de seguridad (HSTS, CSP, frame options, etc.).
 # =============================================================================
 
 {$DOMAIN:pos.localhost} {
@@ -20,24 +25,31 @@
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss: https:; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
 		-Server
 	}
 
 	# WebSocket de mesas (handshake con cookie HttpOnly).
 	@ws path /ws/*
 	handle @ws {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	# Salud del backend (util para uptime checks y load balancers).
 	@health path /health /health/*
 	handle @health {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	# Todo lo demas lo sirve Next.js (incluye /api/* que Next proxya al backend).
 	handle {
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 }
 
@@ -50,16 +62,22 @@
 http://posbar-app-bar.serveo.net {
 	@ws path /ws/*
 	handle @ws {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	@health path /health /health/*
 	handle @health {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	handle {
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 }
 
@@ -68,15 +86,21 @@ http://posbar-app-bar.serveo.net {
 http:// {
 	@ws path /ws/*
 	handle @ws {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	@health path /health /health/*
 	handle @health {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 
 	handle {
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Real-IP {client_ip}
+		}
 	}
 }

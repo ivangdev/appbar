@@ -1,9 +1,19 @@
 import type { DailyReport } from "@/lib/types";
 
-/** Escapa un campo CSV (comillas dobles si contiene separadores o comillas). */
+/** Caracteres que, al inicio de una celda, Excel/LibreOffice interpretan como formula. */
+const FORMULA_START_RE = /^[=+\-@\t\r]/;
+
+/** Escapa un campo CSV y neutraliza inyeccion de formulas. */
 function escapeField(value: string | number): string {
   const text = String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  // Si empieza como formula, anteponemos apostrofo para forzar texto plano.
+  const sanitized =
+    typeof value === "string" && FORMULA_START_RE.test(text)
+      ? `'${text}`
+      : text;
+  return /[",\n]/.test(sanitized)
+    ? `"${sanitized.replace(/"/g, '""')}"`
+    : sanitized;
 }
 
 /** Convierte el corte del dia en CSV (montos en pesos enteros). */
