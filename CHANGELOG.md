@@ -2,6 +2,40 @@
 
 Todas las versiones relevantes del POS Bar. Formato basado en *Keep a Changelog*.
 
+## [1.7.0] — 2026-11-29
+
+Gestión de mesas desde el tablero: el mesero crea, etiqueta, cierra y reutiliza.
+
+### Agregado
+- `POST /tables` y `PATCH /tables/{id}` abiertos al rol **mesero**: el tablero
+  `/tables` es la herramienta diaria (crear mesa + etiqueta, cerrar, reutilizar
+  número archivado). **`DELETE` sigue siendo exclusivo del admin.**
+- `GET /tables?include_inactive=true` disponible también para el mesero, para que
+  pueda ver y reutilizar mesas archivadas desde el propio tablero.
+- Eventos WebSocket `table_created` y `table_archived`: otras sesiones actualizan
+  el tablero sin recargar cuando alguien crea o cierra una mesa.
+- Regla de idempotencia de archivado: cerrar dos veces no reescribe `archived_at`
+  (el campo ya existía en `TableRead` desde v1.6).
+- Sección `ux_ui.table_management_ux` en el PDR (Nielsen, WCAG 2.2 AA, HIG/Material
+  de targets ≥ 44 px, regla de 3 toques, estados vacíos, foco visible) y
+  `ux_ui.skills` con las skills de la fase UI.
+
+### Cambiado
+- Spec-first: `specs/PDR.yaml` a **1.7**, `specs/openapi.yaml` a **1.7.0** y
+  tipos TS regenerados (solo comentarios de documentación, sin cambios de forma).
+- `roles.waiter.crud` pasa a ser explícito por entidad: `tables: read_write`,
+  `products`/`categories: read_only`.
+- Historias: nuevas `HM-09` (gestionar mesas) y `HM-10` (archivadas + WS).
+- `docs/OPERACION.md` y `docs/CLIENT_SPEC.md` alineados con el nuevo flujo.
+
+### Verificado (Fase 0 — spec)
+- `specs/PDR.yaml` y `specs/openapi.yaml` parsean; version `1.7` / `1.7.0`.
+- `npm run gen:types` estable (mismo hash en 3 regen) y **0 líneas no-comentario**
+  cambiadas en `lib/api-types.ts` → la forma del contrato no cambia.
+- Suite sin regresión tras el bump: 104 tests backend, 29 frontend, 25 E2E
+  (3 skipped), `ruff`, `mypy --strict`, `eslint`, `next build`.
+- Fase 1 (backend), Fase 2 (frontend) y Fase 3 (E2E/docs) pendientes.
+
 ## [1.6.0] — 2026-11-29
 
 Hardening de arquitectura, mesas archivadas, UI en español y métricas en `/report`.

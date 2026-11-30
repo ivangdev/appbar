@@ -381,7 +381,10 @@ Recomendaciones:
 - [ ] Backup automático configurado + restore probado
 - [ ] Logs sin errores 5xx en el smoke test (`docs/ACEPTACION.md`)
 - [ ] Usuarios reales creados y usuarios demo desactivados
-- [ ] Migración v1.6 aplicada (`alembic current` = `f838242d6314`)
+- [ ] Migración al día: `alembic current` = `f838242d6314` (v1.7 no añade migración)
+- [ ] `/tables`: el mesero puede crear, cerrar y reutilizar mesas (sin entrar a Admin)
+- [ ] `DELETE /tables/{id}` responde 403 para el mesero y 204 para el admin
+- [ ] WS `table_created` / `table_archived` refrescan el tablero en otra sesión
 - [ ] Pestaña "Inventario" visible para el admin con alertas de stock bajo
 - [ ] Pestañas "Corte" y "Métricas" visibles en `/report`
 - [ ] Mesas archivadas visibles en Admin → Mesas → Archivadas

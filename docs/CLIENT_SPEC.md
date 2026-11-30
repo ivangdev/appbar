@@ -144,7 +144,8 @@ Ejemplo visual:
 |---|---|
 | **v1.0 MVP** | Login, mesas, órdenes, abonos parciales, corte del día |
 | **v1.5** | Inventario simple: stock por producto, mínimo y alertas |
-| **v1.6 (actual)** | Hardening (errores claros, pagos sin doble cobro), mesas archivadas, interfaz 100 % en español y métricas con gráficas |
+| **v1.6** | Hardening (errores estables, constraints, idempotencia), mesas archivadas, métricas en `/report`, UI 100 % en español |
+| **v1.7 (actual)** | Gestión de mesas desde el tablero: el mesero crea, etiqueta, cierra y reutiliza mesas sin entrar a Admin |
 | **F1 (futuro)** | Recetas / control de inventario avanzado |
 | **F2 (futuro)** | Pantalla de cocina / preparación |
 | **F3 (futuro)** | Propinas, anulaciones con permiso |
@@ -155,6 +156,8 @@ Ejemplo visual:
 
 ### Incluye
 - Gestión de mesas en tiempo real (WebSocket).
+- El mesero crea, etiqueta, cierra y reutiliza mesas **desde el tablero de mesas**,
+  sin entrar a Administración (crear/cerrar: mesero y admin; eliminar: solo admin).
 - Órdenes con subtotal automático.
 - Pagos parciales acumulables (efectivo / Nequi / transferencia).
 - Cancelación de abonos parciales con auditoría (quién y cuándo).
@@ -189,8 +192,8 @@ Ejemplo visual:
 | `docs/DEPLOY.md` | Despliegue, backups y checklist de producción |
 | `docs/OPERACION.md` | Runbook diario para el personal del bar |
 | `docs/ACEPTACION.md` | Checklist de pruebas para firma del cliente |
-| `specs/PDR.yaml` | Especificación técnica maestra (v1.6) |
-| `specs/openapi.yaml` | Spec API REST (v1.6.0) |
+| `specs/PDR.yaml` | Especificación técnica maestra (v1.7) |
+| `specs/openapi.yaml` | Spec API REST (v1.7.0) |
 | `AGENTS.md` | Convenciones del repo |
 
 ---

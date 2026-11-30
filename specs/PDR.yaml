@@ -6,7 +6,7 @@
 
 meta:
   name: "POS Bar System"
-  version: "1.6"
+  version: "1.7"
   stack:
     frontend: "Next.js 16.4 (App Router, Turbopack, React 19.3)"
     backend: "FastAPI 0.115+ (Python 3.12, Pydantic v2)"
@@ -61,7 +61,10 @@ roles:
   waiter:
     login_required: true
     pos_access: read_write # operar mesas/ordenes/pagos/abonos
-    crud: read_only        # solo lectura de productos/categorias/mesas
+    crud:                  # crear/etiquetar/cerrar mesas; leer catalogo
+      products: read_only
+      categories: read_only
+      tables: read_write   # gestionar mesas desde /tables (v1.7)
     reports: read          # ve corte del dia (solo lectura)
 
 # -----------------------------------------------------------------------------
@@ -99,6 +102,12 @@ user_stories:
     - id: HM-08
       story: "Ver corte del dia"
       rule: "waiter scope read. GET /reports/daily. Solo ordenes paid del dia (TZ America/Bogota)."
+    - id: HM-09
+      story: "Gestionar mesas desde el tablero"
+      rule: "En /tables el mesero crea una mesa (numero + etiqueta opcional), cierra una mesa libre y reutiliza el numero de una archivada. No puede eliminar mesas (403)."
+    - id: HM-10
+      story: "Ver mesas archivadas y los cambios en vivo"
+      rule: "GET /tables?include_inactive=true disponible para mesero. El WS emite table_created y table_archived; el tablero se actualiza sin recargar."
 
   admin:
     - id: HA-01
@@ -112,7 +121,7 @@ user_stories:
       rule: "CRUD"
     - id: HA-04
       story: "Gestionar mesas"
-      rule: "CRUD"
+      rule: "CRUD. Cerrar (archivar) tambien puede hacerlo el mesero; eliminar sigue siendo exclusivo del admin."
     - id: HA-05
       story: "Consultar reporte de dia"
       rule: "Total, por mesa, por producto (solo paid)"
@@ -358,20 +367,28 @@ api_rest:
     - method: GET
       path: /tables
       scope: "waiter/admin"
-      response: "[{id, table_number, label?, status}]"
+      query: "include_inactive=true incluye archivadas (admin y mesero, v1.7)"
+      response: "[{id, table_number, label?, status, is_active, archived_at?}]"
     - method: POST
       path: /tables
-      scope: admin
+      scope: "waiter/admin"
       body: "{table_number, label?}"
+      rule: "Permite reutilizar un numero ya archivado. Emite WS table_created. 409 si el numero esta entre las activas."
       response: 201
     - method: PATCH
       path: /tables/{id}
-      scope: admin
+      scope: "waiter/admin"
       body: "{label?}"
+      response: 200
+    - method: POST
+      path: /tables/{id}/archive
+      scope: "waiter/admin"
+      rule: "Archiva la mesa si su ultima orden esta paid/cancelled. Idempotente: un segundo llamado no modifica archived_at. Emite WS table_archived. 409 si tiene orden activa."
       response: 200
     - method: DELETE
       path: /tables/{id}
       scope: admin
+      rule: "409 si la mesa tiene ordenes asociadas (conserva la auditoria)."
       response: 204
 
   orders:
@@ -471,6 +488,12 @@ websocket:
     - name: table_status_update
       payload: "{table_id, table_number, status}"
       trigger: "cambio estado mesa (free / occupied)"
+    - name: table_created
+      payload: "{table_id, table_number, label}"
+      trigger: "mesa creada (admin o mesero) -> otras sesiones la ven sin recargar"
+    - name: table_archived
+      payload: "{table_id, table_number, archived_at}"
+      trigger: "mesa archivada (cierre manual o pago total) -> desaparece del tablero"
     - name: new_order
       payload: &order_payload "{order_id, table_id, table_number, status, table_status, total_amount, amount_paid, remaining}"
       trigger: "orden creada"
@@ -494,7 +517,10 @@ websocket:
       trigger: "orden pagada al 100% (remaining == 0)"
   client_behavior:
     connect_on: "dashboard de mesas"
-    action: "actualiza cache de mesas reactivamente (TanStack Query)"
+    action: "invalida ['tables'] al recibir cualquier evento (los payloads son parciales; no se hace setQueryData)"
+    coalescing: "una rafaga de eventos produce una sola invalidacion por rafaga"
+    reconnect: "al reconectar el socket se invalidan las queries (backoff 2s -> 10s ya implementado)"
+    visibility: "al volver la pestana (visibilitychange) se invalida ['tables'] para no mostrar datos fantasma"
 
 # -----------------------------------------------------------------------------
 # Eventos internos (para futuro Stock)
@@ -556,10 +582,10 @@ roadmap:
 testing:
   backend_unit:
     tool: pytest
-    scope: "services, scopes, pagos parciales por item, snapshots, idempotencia de pago, archivado de mesa, agregados de analitica"
+    scope: "services, scopes, pagos parciales por item, snapshots, idempotencia de pago, archivado de mesa (incl. idempotencia del archivado y permisos mesero en crear/editar/cerrar), agregados de analitica"
   frontend_unit:
     tool: vitest
-    scope: "hooks WS, stores Zustand, mapas de etiquetas en espanol (lib/status.ts)"
+    scope: "hooks WS, stores Zustand, mapas de etiquetas en espanol (lib/status.ts), actualizacion optimista del tablero de mesas"
   api_integration:
     tool: "pytest + TestClient"
     scope: "endpoints + DB rollback transaccional; constraints (409 por IntegrityError) y error_contract {code,detail}"
@@ -572,9 +598,12 @@ testing:
   e2e_v16:
     tool: playwright
     scope: "pagar -> mesa desaparece -> crear mismo numero -> sin gasto asociado; pestana Metricas (admin ve margenes, mesero no); etiquetas en espanol; retry con misma Idempotency-Key no duplica cobro"
+  e2e_v17:
+    tool: playwright
+    scope: "mesero gestiona mesas desde /tables (crear + etiqueta, cerrar, reutilizar numero archivado) sin entrar a Admin; DELETE mesa = 403 para mesero y 204 para admin; tap targets >= 44px en los controles nuevos"
   ws_e2e:
     tool: "playwright"
-    scope: "conexion WS + broadcast eventos (table_status_update, order_updated, payment_made)"
+    scope: "conexion WS + broadcast eventos (table_created, table_archived, table_status_update, order_updated, payment_made); cerrar/crear en una sesion se ve en otra sin recargar"
   load:
     tool: locust
     scope: "picos fin de semana"
@@ -608,7 +637,7 @@ ux_ui:
     mapping:
       order_status: { open: Abierta, closed: Cerrada, partially_paid: "Pago parcial", paid: Pagada, cancelled: Cancelada }
       table_status: { free: Libre, occupied: Ocupada }
-      misc: { Password: Contrasena, Menu: Menu, Close: Cerrar }
+      misc: { Password: Contraseña, Menu: Menú, Close: Cerrar }
     source_of_truth: "frontend/lib/status.ts (mapas centralizados; los componentes no hardcodean etiquetas)"
   charts:
     library: "Recharts 3 (MIT, SVG, accessibilityLayer por defecto)"
@@ -616,6 +645,25 @@ ux_ui:
     a11y: "Toda grafica necesita alternativa textual (toggle 'Ver tabla'), no depender solo del color y mantener contraste AA"
     theme: "Colores desde tokens semanticos; debe verse bien en claro y oscuro"
     responsive: "Contenedores fluidos; en movil una columna"
+  skills:
+    ui_phase: [webapp-testing, verification-before-completion]
+    note: "No hay skill UI/UX dedicada en el entorno: webapp-testing valida la interfaz con Playwright (reconnaissance-then-action) y verification-before-completion exige evidencia antes de cerrar la fase."
+  realtime:
+    primitive: "WebSocket -> invalidateQueries (los payloads son parciales, no se hace setQueryData)"
+    keys: "['tables'] como prefijo canonico; showArchived es solo filtro local de la vista"
+    coalescing: "Una rafaga de eventos produce una sola invalidacion por tecla"
+    reconnect: "Al reconectar el socket y al volver la pestana (visibilitychange) se invalidan las queries para no quedar con datos fantasma"
+  table_management_ux:
+    source: "Nielsen (10 heuristics), WCAG 2.2 AA, HIG/Material tap targets, guias de diseno de POS"
+    rules:
+      - "Visibilidad del estado: feedback optimista durante crear/cerrar y confirmacion visual al terminar; el WS mantiene el tablero al dia."
+      - "Lenguaje del mundo real: la accion principal dice 'Cerrar mesa'; 'archivada' solo aparece en la pestana Archivadas."
+      - "Control del usuario: cerrar es reversible (se vuelve a crear el numero) y NO pide confirmacion; eliminar si la pide (solo admin)."
+      - "Reconocer antes que recordar: cada tarjeta muestra numero + etiqueta; el boton dice 'Reutilizar mesa N'."
+      - "Prevencion de errores: 'Cerrar' deshabilitado en mesas ocupadas; botones deshabilitados mientras la mutacion esta pendiente; 409 (numero en uso) con mensaje en espanol."
+      - "Eficiencia: crear, cerrar y reutilizar una mesa toma maximo 3 toques desde /tables."
+      - "Estados vacios: las vistas Activas y Archivadas muestran estado vacio con acceso a la barra 'Nueva mesa'."
+      - "Accesibilidad: targets >= 44x44 px (HIG/Material; WCAG 2.2 AA exige minimo 24x24), contraste 4.5:1, foco visible (WCAG 2.4.13) y operable con teclado."
 
 # -----------------------------------------------------------------------------
 # Ciclo de vida de las mesas (archivado)
@@ -631,8 +679,11 @@ table_lifecycle:
   rules:
     - "POST /orders/{id}/pay que deja remaining == 0 -> mesa paid + archivada (is_active=false, archived_at=now, status=free)."
     - "POST /tables/{id}/archive permite archivar manualmente una mesa cuya ultima orden esta paid o cancelled (admin o mesero). Si tiene orden activa -> 409."
-    - "DELETE /tables/{id} sigue prohibido si la mesa tiene ordenes (409): conserva la auditoria."
-    - "GET /tables devuelve SOLO mesas activas; include_inactive=true (solo admin) incluye archivadas."
+    - "DELETE /tables/{id} sigue prohibido si la mesa tiene ordenes (409): conserva la auditoria. Solo admin puede eliminar."
+    - "GET /tables devuelve SOLO mesas activas; include_inactive=true (admin o mesero) incluye archivadas."
+    - "Archivar es idempotente: un segundo POST /tables/{id}/archive no modifica archived_at."
+    - "WS: POST /tables emite table_created; el archivado (manual o por pago) emite table_archived. El tablero invalida ['tables'] con ambos eventos."
+    - "archived_by (quien cerro la mesa) queda fuera de v1.7; se aborda en una fase futura."
     - "POST /tables permite reutilizar un table_number si la mesa anterior esta archivada (indice unico parcial)."
     - "La mesa nueva tiene id propio: al abrir su orden NO aparece ningun gasto del turno anterior."
     - "El historial y el corte siguen agrupando por table_number, por eso el corte diario conserva las ventas del turno archivado."

@@ -413,11 +413,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista mesas activas + estado. include_inactive=true (solo admin) incluye archivadas. */
+        /** Lista mesas activas + estado. include_inactive=true (admin o mesero) incluye archivadas. */
         get: {
             parameters: {
                 query?: {
-                    /** @description Incluye mesas archivadas (solo admin; para el mesero se ignora) */
+                    /** @description Incluye mesas archivadas (admin o mesero). El mesero las ve solo como consulta: no puede eliminar mesas. */
                     include_inactive?: boolean;
                 };
                 header?: never;
@@ -437,7 +437,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Crear mesa (admin). table_number debe ser unico entre mesas ACTIVAS; se permite repetir el numero de una mesa archivada. */
+        /** Crear mesa (admin o mesero). table_number debe ser unico entre mesas ACTIVAS; se permite repetir el numero de una mesa archivada. Emite WS table_created. */
         post: {
             parameters: {
                 query?: never;
@@ -477,7 +477,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Eliminar mesa (admin). 409 si tiene ordenes asociadas: usa /archive en su lugar para conservar auditoria. */
+        /** Eliminar mesa (solo admin; 403 para mesero). 409 si tiene ordenes asociadas: usa /archive en su lugar para conservar auditoria. */
         delete: {
             parameters: {
                 query?: never;
@@ -501,7 +501,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Actualizar mesa (admin) */
+        /** Actualizar etiqueta de mesa (admin o mesero). */
         patch: {
             parameters: {
                 query?: never;
@@ -537,7 +537,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archivar mesa (admin o mesero). Solo si su ultima orden esta paid o cancelled o no tiene ordenes. La mesa sale del tablero; su historial queda intacto y el numero se puede reutilizar. */
+        /** Archivar mesa (admin o mesero). Solo si su ultima orden esta paid o cancelled o no tiene ordenes. Idempotente: un segundo llamado no modifica archived_at. Emite WS table_archived. La mesa sale del tablero; su historial queda intacto y el numero se puede reutilizar. */
         post: {
             parameters: {
                 query?: never;

@@ -20,7 +20,7 @@ info:
     Pagos: POST /orders/{id}/pay acepta header Idempotency-Key para evitar cobros duplicados.
     Errores: {"code": "<codigo estable>", "detail": "<mensaje>"}.
     WebSocket: autenticado por cookie HttpOnly access_token (jamas token en la URL).
-  version: "1.6.0"
+  version: "1.7.0"
 
 servers:
   - url: https://bar.local/v1    # cambia por tu dominio DuckDNS / real
@@ -32,11 +32,13 @@ servers:
 x-websocket:
   path: /ws/tables
   auth: "Cookie HttpOnly 'access_token' (JWT) enviada en el handshake. Sin token en la URL. WSS en produccion."
-  events: [table_status_update, table_archived, new_order, order_updated, order_closed, order_cancelled, payment_made, payment_cancelled, order_paid]
+  events: [table_created, table_archived, table_status_update, new_order, order_updated, order_closed, order_cancelled, payment_made, payment_cancelled, order_paid]
   event_payload:
     order_events: "{order_id, table_id, table_number, status, table_status, total_amount, amount_paid, remaining}"
+    table_created: "{table_id, table_number, label}"
     table_status_update: "{table_id, table_number, status}"
     table_archived: "{table_id, table_number, archived_at}"
+  client_behavior: "Cualquier evento de mesa invalida la consulta ['tables'] (los payloads son parciales). Al reconectar el socket o al volver la pestana se vuelve a invalidar."
 
 # JWT vive en HttpOnly cookie "access_token"
 components:
@@ -578,7 +580,7 @@ paths:
   # ----------------------------------------------------------------- Mesas
   /tables:
     get:
-      summary: "Lista mesas activas + estado. include_inactive=true (solo admin) incluye archivadas."
+      summary: "Lista mesas activas + estado. include_inactive=true (admin o mesero) incluye archivadas."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       parameters:
@@ -586,12 +588,12 @@ paths:
           in: query
           required: false
           schema: { type: boolean, default: false }
-          description: "Incluye mesas archivadas (solo admin; para el mesero se ignora)"
+          description: "Incluye mesas archivadas (admin o mesero). El mesero las ve solo como consulta: no puede eliminar mesas."
       responses:
         "200":
           content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TableRead" } } } }
     post:
-      summary: "Crear mesa (admin). table_number debe ser unico entre mesas ACTIVAS; se permite repetir el numero de una mesa archivada."
+      summary: "Crear mesa (admin o mesero). table_number debe ser unico entre mesas ACTIVAS; se permite repetir el numero de una mesa archivada. Emite WS table_created."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       requestBody:
@@ -603,7 +605,7 @@ paths:
 
   /tables/{id}:
     patch:
-      summary: Actualizar mesa (admin)
+      summary: "Actualizar etiqueta de mesa (admin o mesero)."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
@@ -612,7 +614,7 @@ paths:
         content: { application/json: { schema: { $ref: "#/components/schemas/TableUpdate" } } }
       responses: { "200": { description: actualizada } }
     delete:
-      summary: "Eliminar mesa (admin). 409 si tiene ordenes asociadas: usa /archive en su lugar para conservar auditoria."
+      summary: "Eliminar mesa (solo admin; 403 para mesero). 409 si tiene ordenes asociadas: usa /archive en su lugar para conservar auditoria."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
@@ -622,7 +624,7 @@ paths:
 
   /tables/{id}/archive:
     post:
-      summary: "Archivar mesa (admin o mesero). Solo si su ultima orden esta paid o cancelled o no tiene ordenes. La mesa sale del tablero; su historial queda intacto y el numero se puede reutilizar."
+      summary: "Archivar mesa (admin o mesero). Solo si su ultima orden esta paid o cancelled o no tiene ordenes. Idempotente: un segundo llamado no modifica archived_at. Emite WS table_archived. La mesa sale del tablero; su historial queda intacto y el numero se puede reutilizar."
       tags: [tables]
       security: [{ cookieAuth: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]

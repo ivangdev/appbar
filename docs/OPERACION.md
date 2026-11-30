@@ -1,4 +1,4 @@
-# Operación diaria — POS Bar v1.6
+# Operación diaria — POS Bar v1.7
 
 Guía rápida para el personal del bar. Para instalación y mantenedor, ver
 [`DEPLOY.md`](./DEPLOY.md). Para la aceptación formal, ver
@@ -6,22 +6,24 @@ Guía rápida para el personal del bar. Para instalación y mantenedor, ver
 
 ## 1. Roles
 
-| Rol        | Qué hace                                                                  |
-| ---------- | ------------------------------------------------------------------------- |
-| **Admin**  | Gestiona categorías, productos, stock, mesas y usuarios; ve el corte.     |
-| **Mesero** | Abre mesas, agrega productos, cobra y ve el corte. No ve costos ni stock. |
+| Rol        | Qué hace                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| **Admin**  | Todo lo del mesero + catálogo, stock, usuarios y **eliminar** mesas. Ve costos y márgenes.       |
+| **Mesero** | Gestiona mesas desde `/tables` (crear, etiquetar, cerrar, reutilizar), cobra y ve el corte. No ve costos, stock ni puede eliminar mesas. |
 
 > No compartas la cuenta de admin con los meseros. Cada persona debe tener su
 > propio usuario. El sistema guarda quién registró o anuló cada pago.
 
 ## 2. Abrir y cerrar una mesa
 
-1. En `/tables`, toca una mesa **Libre**.
-2. **Abrir orden** → la mesa pasa a **Ocupada**.
-3. Selecciona productos y cantidades; agrega notas si hace falta.
-4. **Cerrar orden** cuando el cliente ya no pida más. La mesa sigue ocupada.
-5. **Pagar total** o usa **Abonar** para cobrar por ítems/cantidades (pokers).
-6. Cuando el saldo llega a 0, la orden queda `paid` y la mesa **se archiva sola**
+1. En `/tables`, toca **Nueva mesa** si el puesto aún no está en el tablero:
+   escribe el número y, si quieres, una etiqueta (ej. _Terraza 3_).
+2. Toca una mesa **Libre**.
+3. **Abrir orden** → la mesa pasa a **Ocupada**.
+4. Selecciona productos y cantidades; agrega notas si hace falta.
+5. **Cerrar orden** cuando el cliente ya no pida más. La mesa sigue ocupada.
+6. **Pagar total** o usa **Abonar** para cobrar por ítems/cantidades (pokers).
+7. Cuando el saldo llega a 0, la orden queda `paid` y la mesa **se archiva sola**
    (pasa a "Archivadas" y desaparece del tablero de mesas activas).
 
 Si un pago se registró por error, usa **Anular pago**. La orden vuelve a
@@ -31,15 +33,18 @@ auditoría con usuario y fecha.
 > Si reenvías un cobro por un problema de red, usa la misma **Idempotency-Key**
 > para no cobrar dos veces. El sistema devuelve el pago original.
 
-## 3. Mesas archivadas (v1.6)
+## 3. Mesas archivadas (v1.6, gestión ampliada en v1.7)
 
-- Al pagar el total, la mesa se marca como archivada y su número queda libre.
-- En `/tables` (admin) puedes alternar entre **Activas** y **Archivadas**.
-- En **Admin → Mesas** hay las mismas pestañas; una mesa libre activa puede
-  cerrarse manualmente con **Cerrar**.
-- Para reabrir el mismo número, créalo de nuevo en **Admin → Mesas → Agregar**.
-  La mesa nueva es otra fila: no hereda consumos ni gastos del historial.
-  Las órdenes antiguas siguen consultables en **Historial** y en los cortes.
+- Al pagar el total, la mesa se archiva y su número queda libre.
+- En `/tables` puedes alternar entre **Activas** y **Archivadas** (admin y mesero).
+- Una mesa **libre** activa puede cerrarse manualmente con **Cerrar** en su
+  tarjeta. No se pide confirmación: no se pierde información.
+- Para reabrir el mismo número, usa **Reutilizar mesa N** en la vista
+  Archivadas (o créala de nuevo en la barra **Nueva mesa**). La mesa nueva es
+  otra fila: no hereda consumos ni gastos del historial.
+- Las órdenes antiguas siguen consultables en **Historial** y en los cortes.
+- **Eliminar** una mesa (borrado definitivo) es solo del admin y solo si nunca
+  tuvo órdenes; para cerrar mesas con historia existe **Cerrar**.
 
 ## 4. Inventario (v1.5)
 
