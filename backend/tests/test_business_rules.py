@@ -230,7 +230,7 @@ def test_cancelled_payment_excluded_from_amount_paid(
 
 # ----------------------------------------------------------- Seed idempotente
 def test_seed_is_idempotent(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    email = f"seed-{uuid.uuid4().hex[:8]}@posbar.com"
+    email = f"seed-{uuid.uuid4().hex[:8]}@blb.com"
     monkeypatch.setattr(settings, "INITIAL_ADMIN_EMAIL", email)
     monkeypatch.setattr(settings, "INITIAL_ADMIN_PASSWORD", "seed-password-123")
     monkeypatch.setattr(settings, "SEED_DEMO_USERS", False)

@@ -21,7 +21,7 @@ test("toggle de tema persiste despues de recargar", async ({
   await page.getByRole("button", { name: /cambiar a modo oscuro/i }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   const stored = await page.evaluate(() =>
-    window.localStorage.getItem("posbar-theme"),
+    window.localStorage.getItem("blb-theme"),
   );
   expect(stored).toContain('"theme":"dark"');
 

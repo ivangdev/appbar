@@ -16,9 +16,9 @@ function SessionWatcher() {
       useAuth.setState({ user: null, loading: false });
       router.replace("/login");
     };
-    window.addEventListener("posbar:unauthorized", onUnauthorized);
+    window.addEventListener("blb:unauthorized", onUnauthorized);
     return () =>
-      window.removeEventListener("posbar:unauthorized", onUnauthorized);
+      window.removeEventListener("blb:unauthorized", onUnauthorized);
   }, [router]);
 
   return null;

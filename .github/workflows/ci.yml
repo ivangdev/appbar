@@ -20,13 +20,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: pos_bar
+          POSTGRES_DB: blb
           POSTGRES_USER: pos_user
           POSTGRES_PASSWORD: pos_pass
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U pos_user -d pos_bar"
+          --health-cmd "pg_isready -U pos_user -d blb"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -34,7 +34,7 @@ jobs:
       APP_ENV: development
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: 5432
-      POSTGRES_DB: pos_bar
+      POSTGRES_DB: blb
       POSTGRES_USER: pos_user
       POSTGRES_PASSWORD: pos_pass
       JWT_SECRET: ci-secret-0123456789abcdef0123456789abcdef

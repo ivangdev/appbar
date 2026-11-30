@@ -61,7 +61,7 @@ usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
 
 | # | Prueba | Resultado esperado | ✅/❌ |
 |---|---|---|---|
-| 6.1 | Ejecutar `infra/backup.sh` | Se crea `backups/posbar-<fecha>.dump` | |
+| 6.1 | Ejecutar `infra/backup.sh` | Se crea `backups/blb-<fecha>.dump` | |
 | 6.2 | Ejecutar `infra/restore.sh <backup>` | Restaura tras confirmar; `/health/ready` en verde | |
 | 6.3 | Reiniciar el servidor/VPS | Los contenedores arrancan solos, migraciones y seed idempotentes | |
 | 6.4 | Revisar logs del stack | Sin 5xx y sin errores de WebSocket | |

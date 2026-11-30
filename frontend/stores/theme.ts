@@ -6,7 +6,7 @@ import { persist } from "zustand/middleware";
 type Theme = "light" | "dark" | "system";
 type ResolvedTheme = "light" | "dark";
 
-const STORAGE_KEY = "posbar-theme";
+const STORAGE_KEY = "blb-theme";
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === "undefined") return "light";

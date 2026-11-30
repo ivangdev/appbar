@@ -68,8 +68,8 @@ Opciones gratuitas:
 
 | Proveedor | Nombre | Comentario |
 |---|---|---|
-| **DuckDNS** | `posbar.duckdns.org` | Login con GitHub/Google, token inmediato. Recomendado. |
-| deSEC | `posbar.dedyn.io` | Requiere registro con correo. Más robusto. |
+| **DuckDNS** | `blb.duckdns.org` | Login con GitHub/Google, token inmediato. Recomendado. |
+| deSEC | `blb.dedyn.io` | Requiere registro con correo. Más robusto. |
 
 El registro `A` debe apuntar a `186.144.148.182`. DuckDNS actualiza la IP solo;
 con deSEC hay que publicar la IP con su API.
@@ -97,7 +97,7 @@ curl -fsSL -o ~/.local/bin/cloudflared \
 chmod +x ~/.local/bin/cloudflared
 ```
 
-Servicio `~/.config/systemd/user/cloudflared-posbar.service`:
+Servicio `~/.config/systemd/user/cloudflared-blb.service`:
 
 ```ini
 [Unit]
@@ -117,7 +117,7 @@ WantedBy=default.target
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now cloudflared-posbar.service
+systemctl --user enable --now cloudflared-blb.service
 sudo loginctl enable-linger ivan     # para que arranque aunque no haya login
 ```
 
@@ -129,7 +129,7 @@ Caddy y no hay que duplicar el ruteo.
 Para saber la URL asignada:
 
 ```bash
-journalctl --user -u cloudflared-posbar.service --no-pager -n 80 \
+journalctl --user -u cloudflared-blb.service --no-pager -n 80 \
   | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
 ```
 
@@ -150,24 +150,24 @@ usa `wss://` del mismo origin).
    ```bash
    # En el VPS; el paso "login" imprime una URL para abrir en el navegador
    cloudflared tunnel login
-   cloudflared tunnel create posbar
-   cloudflared tunnel route dns posbar pos.dominio-del-cliente.com
+   cloudflared tunnel create blb
+   cloudflared tunnel route dns blb pos.dominio-del-cliente.com
    ```
 2. `~/.cloudflared/config.yml`:
    ```yaml
-   tunnel: posbar
-   credentials-file: /home/ivan/.cloudflared/posbar.json
+   tunnel: blb
+   credentials-file: /home/ivan/.cloudflared/blb.json
    ingress:
      - hostname: pos.dominio-del-cliente.com
        service: http://localhost:80
      - service: http_status:404
    ```
 3. Reemplazar el Quick Tunnel por el nombrado en
-   `~/.config/systemd/user/cloudflared-posbar.service`:
+   `~/.config/systemd/user/cloudflared-blb.service`:
    ```ini
-   ExecStart=/home/ivan/.local/bin/cloudflared tunnel run posbar
+   ExecStart=/home/ivan/.local/bin/cloudflared tunnel run blb
    ```
-   `systemctl --user daemon-reload && systemctl --user restart cloudflared-posbar`
+   `systemctl --user daemon-reload && systemctl --user restart cloudflared-blb`
 4. **No hay que tocar `infra/.env`, el `Caddyfile` ni reconstruir el frontend:**
    el tráfico del túnel entra por `http://localhost:80` y el *catch-all*
    `http://` del `Caddyfile` enruta cualquier hostname igual que el principal
@@ -179,7 +179,7 @@ usa `wss://` del mismo origin).
 
 El URL del Quick Tunnel vigente se consulta con:
 ```bash
-journalctl --user -u cloudflared-posbar.service --no-pager -n 80 \
+journalctl --user -u cloudflared-blb.service --no-pager -n 80 \
   | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
 ```
 
@@ -190,8 +190,8 @@ Copiar `infra/.env.example` a `infra/.env` en el VPS y ajustar:
 | Variable | Producción | Nota |
 |---|---|---|
 | `APP_ENV` | `production` | Activa la validación de seguridad al arrancar |
-| `DOMAIN` | `posbar.duckdns.org` | Lo usa Caddy para el certificado |
-| `POSTGRES_DB` / `POSTGRES_USER` | `pos_bar` / `pos_user` | |
+| `DOMAIN` | `blb.duckdns.org` | Lo usa Caddy para el certificado |
+| `POSTGRES_DB` / `POSTGRES_USER` | `blb` / `pos_user` | |
 | `POSTGRES_PASSWORD` | aleatoria | `openssl rand -base64 24` |
 | `JWT_SECRET` | ≥ 48 chars aleatorio | `openssl rand -hex 32` |
 | `COOKIE_SECURE` | `True` | Obligatorio con HTTPS |
@@ -280,7 +280,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 docker compose exec backend alembic current   # debe mostrar f838242d6314 (head)
 
 # Verificar la URL pública (Quick Tunnel vigente)
-URL=$(journalctl --user -u cloudflared-posbar.service --no-pager -n 80 \
+URL=$(journalctl --user -u cloudflared-blb.service --no-pager -n 80 \
   | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1)
 curl -fsS "$URL/health/ready"                # {"status":"ready"}
 ```
@@ -341,15 +341,15 @@ Los scripts `infra/backup.sh` e `infra/restore.sh` usan el formato custom de
 
 ```bash
 cd ~/app-bar/infra
-./backup.sh                      # crea backups/posbar-<fecha>.dump
-BACKUP_DIR=/var/backups/posbar ./backup.sh
-./restore.sh backups/posbar-2026-11-18-120000.dump
+./backup.sh                      # crea backups/blb-<fecha>.dump
+BACKUP_DIR=/var/backups/blb ./backup.sh
+./restore.sh backups/blb-2026-11-18-120000.dump
 ```
 
 Respaldo diario con cron:
 
 ```cron
-0 3 * * * cd /home/ivan/app-bar/infra && BACKUP_DIR=/var/backups/posbar ./backup.sh >> /var/log/posbar-backup.log 2>&1
+0 3 * * * cd /home/ivan/app-bar/infra && BACKUP_DIR=/var/backups/blb ./backup.sh >> /var/log/blb-backup.log 2>&1
 ```
 
 Recomendaciones:

@@ -124,9 +124,9 @@ describe("useTablesSocket (hook)", () => {
     expect(FakeWebSocket.instances).toHaveLength(3);
   });
 
-  it("un cierre 1008 no reconecta y avisa 'posbar:unauthorized'", () => {
+  it("un cierre 1008 no reconecta y avisa 'blb:unauthorized'", () => {
     const unauthorized = vi.fn();
-    window.addEventListener("posbar:unauthorized", unauthorized);
+    window.addEventListener("blb:unauthorized", unauthorized);
 
     renderHook(() => useTablesSocket(vi.fn()));
     const ws = FakeWebSocket.instances.at(-1)!;
@@ -140,6 +140,6 @@ describe("useTablesSocket (hook)", () => {
     expect(unauthorized).toHaveBeenCalledTimes(1);
     expect(FakeWebSocket.instances).toHaveLength(1); // sin reintento
 
-    window.removeEventListener("posbar:unauthorized", unauthorized);
+    window.removeEventListener("blb:unauthorized", unauthorized);
   });
 });

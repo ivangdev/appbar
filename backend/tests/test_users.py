@@ -18,14 +18,14 @@ def test_create_user_admin(
         "/v1/users",
         json={
             "name": "Nuevo Mesero",
-            "email": "nuevo@posbar.com",
+            "email": "nuevo@blb.com",
             "password": "secret12345",
             "role": "waiter",
         },
     )
     assert response.status_code == 201
     body = response.json()
-    assert body["email"] == "nuevo@posbar.com"
+    assert body["email"] == "nuevo@blb.com"
     assert body["role"] == "waiter"
     assert "password" not in body
 
@@ -36,7 +36,7 @@ def test_create_user_duplicate_email(
     login(admin_user.email)
     payload = {
         "name": "Dup",
-        "email": "dup@posbar.com",
+        "email": "dup@blb.com",
         "password": "secret12345",
         "role": "waiter",
     }
@@ -57,7 +57,7 @@ def test_update_user(client: TestClient, admin_user: User, login: Callable[[str]
         "/v1/users",
         json={
             "name": "Camila",
-            "email": "camila@posbar.com",
+            "email": "camila@blb.com",
             "password": "secret12345",
             "role": "waiter",
         },
@@ -76,7 +76,7 @@ def test_deactivate_user(
         "/v1/users",
         json={
             "name": "Temporal",
-            "email": "temp@posbar.com",
+            "email": "temp@blb.com",
             "password": "secret12345",
             "role": "waiter",
         },
@@ -111,7 +111,7 @@ def test_admin_resets_user_password(
         "/v1/users",
         json={
             "name": "Reset",
-            "email": "reset@posbar.com",
+            "email": "reset@blb.com",
             "password": "secret12345",
             "role": "waiter",
         },
@@ -123,12 +123,12 @@ def test_admin_resets_user_password(
     client.post("/v1/auth/logout")
     ok = client.post(
         "/v1/auth/token",
-        json={"email": "reset@posbar.com", "password": "nuevaClave123"},
+        json={"email": "reset@blb.com", "password": "nuevaClave123"},
     )
     assert ok.status_code == 200
     old = client.post(
         "/v1/auth/token",
-        json={"email": "reset@posbar.com", "password": "secret12345"},
+        json={"email": "reset@blb.com", "password": "secret12345"},
     )
     assert old.status_code == 401
 

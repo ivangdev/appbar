@@ -18,7 +18,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: posbar-db
+    container_name: blb-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -37,7 +37,7 @@ services:
   backend:
     build:
       context: ../backend
-    container_name: posbar-backend
+    container_name: blb-backend
     restart: unless-stopped
     depends_on:
       db:
@@ -84,7 +84,7 @@ services:
         # URL interna (server-side) del proxy Next /api/* -> backend.
         # Es build-time: cambiarla exige reconstruir la imagen.
         API_INTERNAL_URL: http://backend:8000
-    container_name: posbar-frontend
+    container_name: blb-frontend
     restart: unless-stopped
     depends_on:
       backend:
@@ -108,7 +108,7 @@ services:
   # omitir si el proxy de la plataforma ya termina TLS.
   caddy:
     image: caddy:2-alpine
-    container_name: posbar-caddy
+    container_name: blb-caddy
     profiles: ["proxy"]
     restart: unless-stopped
     depends_on:

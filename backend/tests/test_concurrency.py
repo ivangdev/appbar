@@ -43,7 +43,7 @@ def test_concurrent_full_payments_do_not_overpay() -> None:
     with Session(engine) as s:
         user = User(
             name="Test Concurrencia",
-            email=f"conc-{uuid.uuid4().hex}@posbar.com",
+            email=f"conc-{uuid.uuid4().hex}@blb.com",
             password_hash=hash_password("secret12345"),
             role="waiter",
         )
@@ -155,7 +155,7 @@ def test_concurrent_payments_deduct_stock_once() -> None:
     with Session(engine) as s:
         user = User(
             name="Test Stock Conc",
-            email=f"stock-conc-{uuid.uuid4().hex}@posbar.com",
+            email=f"stock-conc-{uuid.uuid4().hex}@blb.com",
             password_hash=hash_password("secret12345"),
             role="waiter",
         )

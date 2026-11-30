@@ -23,7 +23,7 @@ RETENTION_DAYS="${RETENTION_DAYS:-7}"
 mkdir -p "$BACKUP_DIR"
 
 STAMP="$(date +%F-%H%M%S)"
-TARGET="$BACKUP_DIR/posbar-$STAMP.dump"
+TARGET="$BACKUP_DIR/blb-$STAMP.dump"
 TMP="$TARGET.tmp"
 
 docker compose exec -T db \
@@ -31,6 +31,6 @@ docker compose exec -T db \
 mv "$TMP" "$TARGET"
 
 # Retencion local. Luego copy el archivo a storage externo (S3/Backblaze/otro host).
-find "$BACKUP_DIR" -name 'posbar-*.dump' -type f -mtime "+${RETENTION_DAYS}" -delete
+find "$BACKUP_DIR" -name 'blb-*.dump' -type f -mtime "+${RETENTION_DAYS}" -delete
 
 echo "Backup creado: $TARGET"

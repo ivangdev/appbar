@@ -11,9 +11,17 @@ Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca
   `frontend/package.json`: **1.7.3** (solo metadatos, sin cambios de forma).
 - Tipos TS regenerados desde el contrato (diff estable).
 
+### R1 — Identificadores técnicos
+- Eventos y storage: `posbar:unauthorized` → `blb:unauthorized`,
+  `posbar-theme` → `blb-theme`.
+- IDs npm: `pos-bar-frontend` → `blb-frontend`, `pos-bar-backend` → `blb-backend`.
+- `container_name`: `posbar-*` → `blb-*` en docker-compose.
+- Backups: prefijo `blb-*.dump` y ruta `blb-backups` en scripts/docs.
+- Se elimina el bloque Serveo del `Caddyfile` (ya no responde).
+- CI, README y docs de despliegue apuntan a `blb`/`blb_*`.
+- Correos de prueba en tests: `@posbar.com` → `@blb.com`.
+
 ### Pendiente en esta versión
-- R1: eventos, localStorage, IDs npm, `container_name`, prefijo de backups y
-  servicio de Cloudflared a `blb-*`.
 - R2: `ALTER DATABASE pos_bar RENAME TO blb` + `infra/.env` en la misma ventana.
 - R3: renombrar servicio `cloudflared-blb.service` y publicar la nueva URL.
 - R4: P2.4 (targets 44 px + axe) y verificación final. P2.5 queda documentado;

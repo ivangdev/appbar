@@ -40,8 +40,8 @@ Credenciales seed (dev):
 
 ```bash
 # 1) PostgreSQL (ejemplo con Docker)
-docker run -d --name posbar-db -p 5432:5432 \
-  -e POSTGRES_DB=pos_bar -e POSTGRES_USER=pos_user -e POSTGRES_PASSWORD=pos_pass \
+docker run -d --name blb-db -p 5432:5432 \
+  -e POSTGRES_DB=blb -e POSTGRES_USER=pos_user -e POSTGRES_PASSWORD=pos_pass \
   postgres:16-alpine
 
 # 2) Backend
@@ -74,8 +74,8 @@ pytest tests/ -q
 ```
 
 > Los tests esperan una base **vacía** (no siembres antes de correrlos). Usa una
-> BD dedicada: crea `pos_bar_test`, aplica `alembic upgrade head` y ejecuta
-> `POSTGRES_DB=pos_bar_test pytest tests/ -q`.
+> BD dedicada: crea `blb_test`, aplica `alembic upgrade head` y ejecuta
+> `POSTGRES_DB=blb_test pytest tests/ -q`.
 
 ### Frontend (`frontend/`)
 
@@ -91,7 +91,7 @@ npm run e2e            # requiere el stack levantado + navegadores de Playwright
 
 ```bash
 ./backup.sh            # backup de PostgreSQL (formato custom)
-./restore.sh backups/posbar-<fecha>.dump
+./restore.sh backups/blb-<fecha>.dump
 ```
 
 ## Estructura

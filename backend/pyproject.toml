@@ -9,7 +9,7 @@
 #   - pydantic-settings: lee config desde .env / variables de entorno.
 # =============================================================================
 [project]
-name = "pos-bar-backend"
+name = "blb-backend"
 version = "0.1.0"
 description = "Backend Bolirana Los Bros — FastAPI + SQLAlchemy + PostgreSQL"
 requires-python = ">=3.12"

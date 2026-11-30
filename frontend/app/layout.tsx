@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 const themeInitScript = `
 (function () {
   try {
-    const theme = localStorage.getItem("posbar-theme") || "system";
+    const theme = localStorage.getItem("blb-theme") || "system";
     const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     const resolved = theme === "system" ? system : theme;
     if (resolved === "dark") document.documentElement.classList.add("dark");

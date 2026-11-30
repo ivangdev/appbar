@@ -61,7 +61,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
 def _make_user(db_session: Session, role: str, name: str) -> User:
     user = User(
         name=name,
-        email=f"{role}-{uuid.uuid4().hex[:8]}@posbar.com",
+        email=f"{role}-{uuid.uuid4().hex[:8]}@blb.com",
         password_hash=hash_password("secret12345"),
         role=role,
     )

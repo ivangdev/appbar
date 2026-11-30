@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restaura un backup creado por backup.sh. ADVERTENCIA: reemplaza los datos actuales.
-# Uso: ./restore.sh backups/posbar-2026-11-18-120000.dump
+# Uso: ./restore.sh backups/blb-2026-11-18-120000.dump
 set -euo pipefail
 
 cd "$(dirname "$0")"

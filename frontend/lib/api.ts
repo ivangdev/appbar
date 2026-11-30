@@ -36,7 +36,7 @@ http.interceptors.response.use(
       typeof window !== "undefined" &&
       window.location.pathname !== "/login"
     ) {
-      window.dispatchEvent(new Event("posbar:unauthorized"));
+      window.dispatchEvent(new Event("blb:unauthorized"));
     }
     return Promise.reject(error);
   },

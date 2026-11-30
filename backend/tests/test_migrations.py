@@ -36,7 +36,7 @@ def _alembic(env: dict[str, str], *args: str) -> str:
 
 def test_upgrade_downgrade_upgrade_roundtrip() -> None:
     """upgrade head desde cero -> downgrade -1 -> upgrade head, sin errores."""
-    db_name = f"pos_bar_mig_{uuid.uuid4().hex[:8]}"
+    db_name = f"blb_mig_{uuid.uuid4().hex[:8]}"
     admin_engine = create_engine(settings.database_url, isolation_level="AUTOCOMMIT")
 
     # Base temporal aislada (pos_user es superusuario en el contenedor).

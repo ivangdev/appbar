@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
 
     # ------------------------- PostgreSQL -------------------------
-    POSTGRES_DB: str = "pos_bar"
+    POSTGRES_DB: str = "blb"
     POSTGRES_USER: str = "pos_user"
     POSTGRES_PASSWORD: str = ""
     POSTGRES_HOST: str = "localhost"

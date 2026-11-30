@@ -74,7 +74,7 @@ export function useTablesSocket(
         // 1008 = politica de la app: token ausente/expirado o usuario inactivo.
         if (event.code === 1008) {
           closed = true;
-          window.dispatchEvent(new Event("posbar:unauthorized"));
+          window.dispatchEvent(new Event("blb:unauthorized"));
           return;
         }
         // Reconexion con backoff progresivo (2s, 4s, 8s, max 10s).
