@@ -57,8 +57,7 @@ def _is_allowed_origin(origin: str | None, base_url: str) -> bool:
     parsed_origin = urlparse(origin)
     parsed_base = urlparse(base_url)
     same_origin = (
-        parsed_origin.scheme == parsed_base.scheme
-        and parsed_origin.netloc == parsed_base.netloc
+        parsed_origin.scheme == parsed_base.scheme and parsed_origin.netloc == parsed_base.netloc
     )
 
     # localhost implicito en desarrollo (tambien util para tests locales).

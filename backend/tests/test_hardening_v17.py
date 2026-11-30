@@ -78,9 +78,7 @@ def test_waiter_can_update_table_label(
 ) -> None:
     """El mesero puede cambiar la etiqueta de una mesa existente."""
     login(admin_user.email)
-    table = client.post(
-        "/v1/tables", json={"table_number": _unique_table_number(client)}
-    ).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
 
     login(waiter_user.email)
     response = client.patch(f"/v1/tables/{table['id']}", json={"label": "Ventana"})
@@ -98,9 +96,7 @@ def test_waiter_can_archive_free_table_and_reuse_number(
     """El mesero archiva una mesa libre, se emite table_archived y reutiliza el número."""
     events = _capture_broadcast(monkeypatch)
     login(admin_user.email)
-    table = client.post(
-        "/v1/tables", json={"table_number": _unique_table_number(client)}
-    ).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
 
     login(waiter_user.email)
     response = client.post(f"/v1/tables/{table['id']}/archive")
@@ -131,9 +127,7 @@ def test_waiter_cannot_delete_table(
 ) -> None:
     """Eliminar una mesa sigue siendo exclusivo del admin."""
     login(admin_user.email)
-    table = client.post(
-        "/v1/tables", json={"table_number": _unique_table_number(client)}
-    ).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
 
     login(waiter_user.email)
     response = client.delete(f"/v1/tables/{table['id']}")
@@ -149,9 +143,7 @@ def test_archive_table_is_idempotent(
     """Archivar dos veces no cambia archived_at ni reemite table_archived."""
     events = _capture_broadcast(monkeypatch)
     login(admin_user.email)
-    table = client.post(
-        "/v1/tables", json={"table_number": _unique_table_number(client)}
-    ).json()
+    table = client.post("/v1/tables", json={"table_number": _unique_table_number(client)}).json()
 
     first = client.post(f"/v1/tables/{table['id']}/archive")
     assert first.status_code == 200

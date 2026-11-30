@@ -69,7 +69,10 @@ def test_websocket_rejects_disallowed_origin(
 
 
 def test_websocket_allows_configured_origin(
-    client: TestClient, admin_user: User, login: Callable[[str], None], monkeypatch: pytest.MonkeyPatch
+    client: TestClient,
+    admin_user: User,
+    login: Callable[[str], None],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Un Origin incluido en WS_ALLOWED_ORIGINS es aceptado."""
     monkeypatch.setattr(settings, "WS_ALLOWED_ORIGINS", "https://app.boliranalosbros.com")
@@ -88,7 +91,10 @@ def test_websocket_allows_configured_origin(
 
 
 def test_websocket_requires_origin_in_production(
-    client: TestClient, admin_user: User, login: Callable[[str], None], monkeypatch: pytest.MonkeyPatch
+    client: TestClient,
+    admin_user: User,
+    login: Callable[[str], None],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """En produccion, un handshake sin Origin se rechaza."""
     monkeypatch.setattr(settings, "APP_ENV", "production")
@@ -98,9 +104,7 @@ def test_websocket_requires_origin_in_production(
 
     with (
         pytest.raises(WebSocketDisconnect),
-        client.websocket_connect(
-            "/ws/tables", headers={"cookie": f"{ACCESS_COOKIE_NAME}={token}"}
-        ),
+        client.websocket_connect("/ws/tables", headers={"cookie": f"{ACCESS_COOKIE_NAME}={token}"}),
     ):
         pass
 
