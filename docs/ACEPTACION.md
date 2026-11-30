@@ -1,4 +1,4 @@
-# Checklist de aceptación — POS Bar v1.6
+# Checklist de aceptación — POS Bar v1.7
 
 Para firmar la entrega. Cada paso se ejecuta en el entorno final (VPS) con un
 usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
@@ -107,6 +107,26 @@ usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
 | 10.2 | Login y Admin → Usuarios | Campo **Contraseña**, no "Password" | |
 | 10.3 | Menú móvil y diálogos | **Menú**, **Cerrar** | |
 | 10.4 | Navegación principal | **Mesas**, **Historial**, **Reportes**, **Admin** | |
+| 10.5 | Foco con teclado en el tablero | Anillo visible al tabular por controles y tarjetas | |
+
+## 11. Gestión de mesas desde `/tables` (v1.7)
+
+| # | Prueba | Resultado esperado | ✅/❌ |
+|---|--------|--------------------|------|
+| 11.1 | Mesero entra a `/tables` | Ve **Nueva mesa** y las pestañas **Activas** / **Archivadas** (sin entrar a Admin) | |
+| 11.2 | Mesero crea mesa con número y etiqueta | Aparece en Activas al instante con su etiqueta | |
+| 11.3 | Mesero edita la etiqueta desde la tarjeta | El cambio se ve al instante y persiste al recargar | |
+| 11.4 | Mesa libre → **Cerrar mesa** | Pasa a Archivadas sin pedir confirmación; su número queda libre | |
+| 11.5 | Mesa ocupada | **Cerrar mesa** aparece deshabilitado con explicación | |
+| 11.6 | Pestaña **Archivadas** | Muestra **solo** mesas archivadas (no las activas) | |
+| 11.7 | **Reutilizar mesa N** en una archivada | El diálogo abre con el número prefijado; se crea otra mesa, sin etiqueta ni gasto heredado | |
+| 11.8 | Crear dos veces el mismo número activo | Error 409 visible en español dentro del diálogo | |
+| 11.9 | Cerrar dos veces la misma mesa | Segundo cierre no cambia la fecha de archivado (idempotente) | |
+| 11.10 | `DELETE /tables/{id}` con mesero / con admin | 403 para mesero / 204 para admin | |
+| 11.11 | Dos sesiones: crear y cerrar en la primera | La segunda ve la mesa aparecer y desaparecer sin recargar (WS `table_created` / `table_archived`) | |
+| 11.12 | Botones nuevos del tablero en tablet/móvil | ≥ 44 × 44 px, foco visible y operables con teclado | |
+| 11.13 | Crear y tocar **Editar** de inmediato | Edita la mesa real (no un id temporal): `PATCH` 200 | |
+| 11.14 | Salir y volver a la pestaña del navegador | El tablero se refresca y no muestra datos fantasma | |
 
 ## Firma
 

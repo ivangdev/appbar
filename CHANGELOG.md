@@ -60,8 +60,19 @@ Gestión de mesas desde el tablero: el mesero crea, etiqueta, cierra y reutiliza
 - `eslint`, `vitest` (49), `next build`, E2E (25 passed / 3 skipped) y
   verificación manual con Playwright del flujo completo como mesero.
 
-### Pendiente
-- Fase 3 (E2E v1.7 + docs de cierre).
+### Verificado (Fase 3 — cierre)
+- `docs/ACEPTACION.md` incluye la sección 11 con 14 comprobaciones v1.7
+  (mesero crea/etiqueta/cierra/reutiliza, permisos DELETE, WS, accesibilidad).
+- `docs/DEPLOY.md` añade las comprobaciones de cierre del tablero v1.7.
+- Suite E2E ampliada con `frontend/e2e/v17.spec.ts`: 6 tests × 2 proyectos
+  (chromium + móvil): crear/etiquetar, cerrar/reutilizar, `Cerrar` deshabilitado
+  en ocupadas, DELETE 403/204, targets ≥ 44 px y broadcast WS entre sesiones.
+- Corrección de UX durante el cierre: `Cerrar mesa` se muestra **deshabilitado**
+  (con título explicativo) en mesas ocupadas, en lugar de ocultarse, según la
+  heurística de prevención de errores del PDR.
+- Suite final: backend **110 passed** + `ruff`/`mypy --strict`; frontend
+  **49 tests** + `eslint`/`next build`; E2E **37 passed / 3 skipped**
+  (25 regresiones + 12 de v1.7).
 
 ## [1.6.0] — 2026-11-29
 

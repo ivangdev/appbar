@@ -282,12 +282,15 @@ export default function TablesPage() {
                 <div className="p-4 opacity-90">{cardBody}</div>
               )}
               <div className="mt-auto flex flex-wrap gap-2 border-t border-border p-2">
-                {t.is_active && isFree && (
+                {t.is_active && (
                   <Button
                     variant="outline"
                     size="sm"
                     className={`flex-1 ${MIN_H_44}`}
-                    disabled={isBusy}
+                    disabled={isBusy || !isFree}
+                    title={
+                      isFree ? undefined : "Solo se puede cerrar una mesa libre"
+                    }
                     aria-label={`Cerrar mesa ${t.table_number}`}
                     onClick={() => {
                       void archiveTable(t.id);
