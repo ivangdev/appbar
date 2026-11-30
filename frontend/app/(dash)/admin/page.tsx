@@ -18,6 +18,10 @@ import {
 } from "@/lib/api";
 import type { BarTable, Category, ProductAdmin, User } from "@/lib/types";
 import { formatCOP } from "@/lib/utils";
+import {
+  TABLE_STATUS_LABELS,
+  tableStatusVariant,
+} from "@/lib/status";
 
 type Tab = "categories" | "products" | "inventory" | "tables" | "users";
 
@@ -656,9 +660,11 @@ function Inventory({ onError }: { onError: (e: string | null) => void }) {
 
 function Tables({ onError }: { onError: (e: string | null) => void }) {
   const qc = useQueryClient();
+  const [view, setView] = useState<"active" | "archived">("active");
+  const showArchived = view === "archived";
   const { data = [] } = useQuery({
-    queryKey: ["tables"],
-    queryFn: () => tablesApi.list(),
+    queryKey: ["tables", showArchived],
+    queryFn: () => tablesApi.list(showArchived),
   });
   const [number, setNumber] = useState("");
   const [label, setLabel] = useState("");
@@ -687,6 +693,14 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
     },
     onError: (e) => onError(apiError(e)),
   });
+  const archive = useMutation({
+    mutationFn: (id: string) => tablesApi.archive(id),
+    onSuccess: () => {
+      onError(null);
+      void invalidate();
+    },
+    onError: (e) => onError(apiError(e)),
+  });
   const remove = useMutation({
     mutationFn: (id: string) => tablesApi.remove(id),
     onSuccess: () => {
@@ -699,25 +713,45 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Mesas</CardTitle>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <CardTitle>Mesas</CardTitle>
+          <div className="flex gap-1">
+            <Button
+              size="sm"
+              variant={view === "active" ? "default" : "outline"}
+              onClick={() => setView("active")}
+            >
+              Activas
+            </Button>
+            <Button
+              size="sm"
+              variant={view === "archived" ? "default" : "outline"}
+              onClick={() => setView("archived")}
+            >
+              Archivadas
+            </Button>
+          </div>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex items-end gap-2">
-          <Input
-            type="number"
-            placeholder="Numero"
-            value={number}
-            onChange={(e) => setNumber(e.target.value)}
-          />
-          <Input
-            placeholder="Etiqueta (opcional)"
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <Button onClick={() => create.mutate()} disabled={!number}>
-            Agregar
-          </Button>
-        </div>
+        {!showArchived && (
+          <div className="flex items-end gap-2">
+            <Input
+              type="number"
+              placeholder="Numero"
+              value={number}
+              onChange={(e) => setNumber(e.target.value)}
+            />
+            <Input
+              placeholder="Etiqueta (opcional)"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+            <Button onClick={() => create.mutate()} disabled={!number}>
+              Agregar
+            </Button>
+          </div>
+        )}
         {data.map((t) => (
           <div
             key={t.id}
@@ -754,9 +788,14 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
                   {t.label && (
                     <span className="text-muted-foreground">· {t.label}</span>
                   )}
-                  <Badge className="ml-2" variant={t.status}>
-                    {t.status === "free" ? "libre" : "ocupada"}
+                  <Badge className="ml-2" variant={tableStatusVariant(t.status)}>
+                    {TABLE_STATUS_LABELS[t.status]}
                   </Badge>
+                  {!t.is_active && (
+                    <Badge className="ml-2" variant="secondary">
+                      archivada
+                    </Badge>
+                  )}
                 </span>
                 <div className="flex gap-1">
                   <Button
@@ -769,6 +808,19 @@ function Tables({ onError }: { onError: (e: string | null) => void }) {
                   >
                     Editar
                   </Button>
+                  {t.is_active && t.status === "free" && (
+                    <ConfirmButton
+                      size="sm"
+                      title="Cerrar mesa"
+                      description="La mesa se archivara y su numero quedara libre para reutilizar."
+                      confirmLabel="Cerrar mesa"
+                      onConfirm={async () => {
+                        await archive.mutateAsync(t.id);
+                      }}
+                    >
+                      Cerrar
+                    </ConfirmButton>
+                  )}
                   <ConfirmButton
                     size="sm"
                     title="Eliminar mesa"
@@ -870,7 +922,7 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
           />
           <Input
             type="password"
-            placeholder="Password"
+            placeholder="Contraseña"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />

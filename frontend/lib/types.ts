@@ -33,6 +33,13 @@ export type ReportByTable = Schemas["ReportByTable"];
 export type ReportByProduct = Schemas["ReportByProduct"];
 export type DailyReport = Schemas["DailyReport"];
 
+export type AnalyticsSummary = Schemas["AnalyticsSummary"];
+export type AnalyticsByDay = Schemas["AnalyticsByDay"];
+export type AnalyticsByCategory = Schemas["AnalyticsByCategory"];
+export type AnalyticsByProduct = Schemas["AnalyticsByProduct"];
+export type AnalyticsByTable = Schemas["AnalyticsByTable"];
+export type AnalyticsReport = Schemas["AnalyticsReport"];
+
 // Evento WebSocket (x-websocket en specs/openapi.yaml). El backend emite un
 // unico payload de orden para todos los `order_*`/`payment_*` + el de mesa.
 export interface TableEvent {

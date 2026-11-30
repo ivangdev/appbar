@@ -8,12 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { ordersApi, productsApi, tablesApi } from "@/lib/api";
 import { formatCOP, todayBogota } from "@/lib/utils";
-
-const METHOD_LABELS: Record<string, string> = {
-  cash: "Efectivo",
-  nequi: "Nequi",
-  transfer: "Transferencia",
-};
+import { ORDER_STATUS_LABELS, orderStatusVariant, PAYMENT_METHOD_LABELS } from "@/lib/status";
 
 export default function OrdersHistoryPage() {
   const [date, setDate] = useState(todayBogota());
@@ -94,7 +89,9 @@ export default function OrdersHistoryPage() {
                   Total {formatCOP(order.total_amount)} · Pagado{" "}
                   {formatCOP(order.amount_paid)}
                 </span>
-                <Badge variant={order.status}>{order.status}</Badge>
+                <Badge variant={orderStatusVariant(order.status)}>
+                  {ORDER_STATUS_LABELS[order.status]}
+                </Badge>
               </div>
             </div>
           </CardHeader>
@@ -143,7 +140,7 @@ export default function OrdersHistoryPage() {
                         }
                       >
                         {formatCOP(payment.amount)} ·{" "}
-                        {METHOD_LABELS[payment.method] ?? payment.method}
+                        {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}
                         {payment.cancelled_at ? " · cancelado" : ""}
                       </li>
                     ))}

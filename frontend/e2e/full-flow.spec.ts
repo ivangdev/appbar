@@ -28,7 +28,7 @@ test("flujo completo: catalogo, orden, pago y corte", async ({ page }) => {
   // --- Login (admin) ---
   await page.goto("/login");
   await page.getByLabel("Email").fill("admin@posbar.com");
-  await page.getByLabel("Password").fill("admin12345");
+  await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");
 
@@ -79,7 +79,7 @@ test("flujo completo: catalogo, orden, pago y corte", async ({ page }) => {
   // --- Pagar total ---
   await page.getByRole("button", { name: /pagar total/i }).click({ force: true });
   // Tras pagar, el badge muestra el estado real de la orden.
-  await expect(page.getByText("paid")).toBeVisible();
+  await expect(page.getByText("Pagada", { exact: true })).toBeVisible();
 
   // --- Corte del dia ---
   await page.goto("/report");
@@ -90,7 +90,7 @@ test("flujo completo: catalogo, orden, pago y corte", async ({ page }) => {
 test("login mesero y ver dashboard", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("mesero@posbar.com");
-  await page.getByLabel("Password").fill("mesero12345");
+  await page.getByLabel("Contraseña").fill("mesero12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");
   await expect(page.getByRole("heading", { name: /mesas/i })).toBeVisible();
@@ -108,7 +108,7 @@ test("dos sesiones ven el cambio de mesa en vivo (WebSocket)", async ({
   try {
     await admin.goto("/login");
     await admin.getByLabel("Email").fill("admin@posbar.com");
-    await admin.getByLabel("Password").fill("admin12345");
+    await admin.getByLabel("Contraseña").fill("admin12345");
     await admin.getByRole("button", { name: /ingresar/i }).click();
     await admin.waitForURL("/tables");
 
@@ -116,7 +116,7 @@ test("dos sesiones ven el cambio de mesa en vivo (WebSocket)", async ({
 
     await waiter.goto("/login");
     await waiter.getByLabel("Email").fill("mesero@posbar.com");
-    await waiter.getByLabel("Password").fill("mesero12345");
+    await waiter.getByLabel("Contraseña").fill("mesero12345");
     await waiter.getByRole("button", { name: /ingresar/i }).click();
     await waiter.waitForURL("/tables");
 
@@ -140,7 +140,7 @@ test("dos sesiones ven el cambio de mesa en vivo (WebSocket)", async ({
       .filter({ has: waiter.getByText(`Mesa ${tableNumber}`, { exact: true }) })
       .click({ force: true });
     await waiter.getByRole("button", { name: "Abrir orden" }).click();
-    await expect(waiter.getByText("open")).toBeVisible();
+    await expect(waiter.getByText("Abierta")).toBeVisible();
 
     // El tablero del admin se actualiza solo, por el WebSocket.
     await expect(adminCard).toContainText("Ocupada", { timeout: 15_000 });

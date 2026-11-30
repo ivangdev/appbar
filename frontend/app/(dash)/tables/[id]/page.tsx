@@ -18,16 +18,17 @@ import {
   ordersApi,
   paymentsApi,
   productsApi,
+  tablesApi,
 } from "@/lib/api";
 import type { Order, OrderItem, PaymentMethod } from "@/lib/types";
 import { clampedPayQuantity, payAmount } from "@/lib/payment";
 import { formatCOP } from "@/lib/utils";
 
-const METHOD_LABELS: Record<string, string> = {
-  cash: "Efectivo",
-  nequi: "Nequi",
-  transfer: "Transferencia",
-};
+import {
+  ORDER_STATUS_LABELS,
+  orderStatusVariant,
+  PAYMENT_METHOD_LABELS,
+} from "@/lib/status";
 
 function formatDateTime(value: string): string {
   return new Date(value).toLocaleString("es-CO", {
@@ -91,6 +92,11 @@ export default function OrderPage() {
     queryKey: orderKey,
     queryFn: () => ordersApi.activeByTable(tableId),
     retry: false,
+  });
+  const { data: table } = useQuery({
+    queryKey: ["table", tableId],
+    queryFn: () => tablesApi.list(true).then((list) => list.find((t) => t.id === tableId)),
+    enabled: !!tableId,
   });
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
@@ -229,6 +235,12 @@ export default function OrderPage() {
       router.push("/tables");
     });
 
+  const archiveTable = () =>
+    run(async () => {
+      await tablesApi.archive(tableId);
+      void queryClient.invalidateQueries({ queryKey: ["tables"] });
+    });
+
   if (isLoading && !order) {
     return (
       <p className="p-4 text-sm text-muted-foreground">Cargando orden...</p>
@@ -246,12 +258,26 @@ export default function OrderPage() {
         </Link>
         <Card>
           <CardContent className="flex flex-col items-start gap-3 p-6">
-            <p className="text-muted-foreground">
-              {isError
-                ? "Esta mesa no tiene una orden activa."
-                : "Abriendo la orden..."}
-            </p>
-            <Button onClick={openOrder}>Abrir orden</Button>
+            {table?.is_active === false ? (
+              <>
+                <p className="text-muted-foreground">
+                  Esta mesa esta archivada. No se pueden abrir nuevas ordenes
+                  aqui.
+                </p>
+                <Button onClick={() => router.push("/tables")}>
+                  Volver a mesas
+                </Button>
+              </>
+            ) : (
+              <>
+                <p className="text-muted-foreground">
+                  {isError
+                    ? "Esta mesa no tiene una orden activa."
+                    : "Abriendo la orden..."}
+                </p>
+                <Button onClick={openOrder}>Abrir orden</Button>
+              </>
+            )}
             {error && <p className="text-sm text-destructive">{error}</p>}
           </CardContent>
         </Card>
@@ -271,7 +297,9 @@ export default function OrderPage() {
         >
           <ArrowLeft className="h-4 w-4" /> Mesas
         </Link>
-        <Badge variant={order.status}>{order.status}</Badge>
+        <Badge variant={orderStatusVariant(order.status)}>
+          {ORDER_STATUS_LABELS[order.status]}
+        </Badge>
       </div>
 
       {error && (
@@ -285,13 +313,18 @@ export default function OrderPage() {
           <p className="text-sm font-medium text-paid">
             Orden pagada por completo. La mesa quedo libre.
           </p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => router.push("/tables")}
-          >
-            Volver a mesas
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={archiveTable}>
+              Cerrar mesa
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => router.push("/tables")}
+            >
+              Volver a mesas
+            </Button>
+          </div>
         </div>
       )}
 
@@ -576,7 +609,7 @@ export default function OrderPage() {
                           }
                         >
                           {formatCOP(payment.amount)} ·{" "}
-                          {METHOD_LABELS[payment.method] ?? payment.method}
+                          {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}
                         </span>
                         {cancelled ? (
                           <Badge variant="cancelled">cancelado</Badge>

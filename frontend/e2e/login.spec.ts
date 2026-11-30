@@ -7,7 +7,7 @@ test("login de mesero redirige al tablero de mesas", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /ingreso/i })).toBeVisible();
 
   await page.getByLabel("Email").fill("mesero@posbar.com");
-  await page.getByLabel("Password").fill("mesero12345");
+  await page.getByLabel("Contraseña").fill("mesero12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
 
   await page.waitForURL(/\/tables/);

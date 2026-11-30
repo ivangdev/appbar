@@ -30,7 +30,7 @@ import { useAuth } from "@/stores/auth";
 const links = [
   { href: "/tables", label: "Mesas", icon: LayoutGrid },
   { href: "/orders", label: "Historial", icon: History },
-  { href: "/report", label: "Corte", icon: BarChart3 },
+  { href: "/report", label: "Reportes", icon: BarChart3 },
   { href: "/admin", label: "Admin", adminOnly: true, icon: Settings },
 ];
 
@@ -172,7 +172,7 @@ export function Nav() {
             />
             <DrawerContent className="px-4 pb-6">
               <DrawerHeader className="flex-row items-center justify-between px-0">
-                <DrawerTitle>Menu</DrawerTitle>
+                <DrawerTitle>Menú</DrawerTitle>
                 <DrawerClose
                   render={
                     <Button

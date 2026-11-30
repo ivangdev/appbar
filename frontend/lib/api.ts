@@ -3,6 +3,7 @@
 import axios, { type AxiosError } from "axios";
 
 import type {
+  AnalyticsReport,
   BarTable,
   Category,
   DailyReport,
@@ -114,11 +115,16 @@ export const productsApi = {
 
 // ---- Mesas ----
 export const tablesApi = {
-  list: () => http.get<BarTable[]>("/tables").then((r) => r.data),
+  list: (includeInactive = false) =>
+    http
+      .get<BarTable[]>("/tables", { params: { include_inactive: includeInactive } })
+      .then((r) => r.data),
   create: (body: { table_number: number; label?: string | null }) =>
     http.post<BarTable>("/tables", body).then((r) => r.data),
   update: (id: string, body: { label?: string | null }) =>
     http.patch<BarTable>(`/tables/${id}`, body).then((r) => r.data),
+  archive: (id: string) =>
+    http.post<BarTable>(`/tables/${id}/archive`).then((r) => r.data),
   remove: (id: string) => http.delete(`/tables/${id}`).then(() => undefined),
 };
 
@@ -177,6 +183,12 @@ export const reportsApi = {
   daily: (date?: string) =>
     http
       .get<DailyReport>("/reports/daily", { params: date ? { date } : {} })
+      .then((r) => r.data),
+  analytics: (from?: string, to?: string) =>
+    http
+      .get<AnalyticsReport>("/reports/analytics", {
+        params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
+      })
       .then((r) => r.data),
   lowStock: () =>
     http.get<LowStockProduct[]>("/reports/low-stock").then((r) => r.data),

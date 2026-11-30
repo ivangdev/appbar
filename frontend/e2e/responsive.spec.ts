@@ -8,7 +8,7 @@ test("navegacion movil usa menu drawer", async ({ page }, testInfo) => {
 
   await page.goto("/login");
   await page.getByLabel("Email").fill("admin@posbar.com");
-  await page.getByLabel("Password").fill("admin12345");
+  await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("**/tables");
 
@@ -41,7 +41,7 @@ test("admin productos permite scroll horizontal en tabla", async ({
 
   await page.goto("/login");
   await page.getByLabel("Email").fill("admin@posbar.com");
-  await page.getByLabel("Password").fill("admin12345");
+  await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("**/tables");
 
@@ -73,7 +73,7 @@ test("orden en mesa tiene botones de cantidad clickeables sin force", async ({
 
   await page.goto("/login");
   await page.getByLabel("Email").fill("admin@posbar.com");
-  await page.getByLabel("Password").fill("admin12345");
+  await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("**/tables");
 
