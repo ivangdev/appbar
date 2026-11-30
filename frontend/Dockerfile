@@ -1,5 +1,5 @@
 # =============================================================================
-# frontend/Dockerfile — POS Bar (Next.js 16, standalone output)
+# frontend/Dockerfile — Bolirana Los Bros (Next.js 16, standalone output)
 # =============================================================================
 FROM node:22-alpine AS deps
 WORKDIR /app

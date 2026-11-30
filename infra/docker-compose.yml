@@ -1,5 +1,5 @@
 # =============================================================================
-# docker-compose.yml — POS Bar (stack completo: db + backend + frontend + caddy)
+# docker-compose.yml — Bolirana Los Bros (stack completo: db + backend + frontend + caddy)
 #
 # USO (dev local):
 #   cd infra && cp .env.example .env   # editar passwords/secretos

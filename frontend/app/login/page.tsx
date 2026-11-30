@@ -31,7 +31,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">POS Bar - Ingreso</CardTitle>
+          <CardTitle className="text-xl">Bolirana Los Bros — Ingreso</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -43,7 +43,7 @@ export default function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="mesero@posbar.com"
+                placeholder="tu@correo.com"
               />
             </div>
             <div className="flex flex-col gap-1.5">

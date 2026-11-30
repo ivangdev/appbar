@@ -1,5 +1,5 @@
 # =============================================================================
-# pyproject.toml — Backend POS Bar
+# pyproject.toml — Backend Bolirana Los Bros
 #
 # Dependencias base de la Fase 1 (BD):
 #   - SQLAlchemy 2: ORM = "mapear" tablas de Postgres a objetos Python.
@@ -11,7 +11,7 @@
 [project]
 name = "pos-bar-backend"
 version = "0.1.0"
-description = "Backend POS Bar — FastAPI + SQLAlchemy + PostgreSQL"
+description = "Backend Bolirana Los Bros — FastAPI + SQLAlchemy + PostgreSQL"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",

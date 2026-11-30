@@ -3,6 +3,9 @@
 Fecha: 2026-11-29 · Stack: Next.js 16 + Tailwind v4 + shadcn/base-ui + Zustand
 · Frontend actual v1.5.0.
 
+> **Documento histórico (pre-rebrand):** en v1.7.1 el producto pasó a llamarse
+> **Bolirana Los Bros**. Este informe conserva nombres y capturas de la época.
+
 Método: subagent `explore` (auditoría de código) + skill `webapp-testing`
 (Playwright/Chromium, capturas y métricas de desbordamiento).
 

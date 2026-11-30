@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup de PostgreSQL del stack POS Bar (formato custom de pg_dump).
+# Backup de PostgreSQL del stack Bolirana Los Bros (formato custom de pg_dump).
 # Uso: ./backup.sh
 # Variables opcionales: BACKUP_DIR (default ./backups), RETENTION_DAYS (default 7).
 set -euo pipefail

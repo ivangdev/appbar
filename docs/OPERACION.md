@@ -1,4 +1,4 @@
-# Operación diaria — POS Bar v1.7
+# Operación diaria — Bolirana Los Bros v1.7
 
 Guía rápida para el personal del bar. Para instalación y mantenedor, ver
 [`DEPLOY.md`](./DEPLOY.md). Para la aceptación formal, ver

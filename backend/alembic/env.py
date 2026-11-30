@@ -1,4 +1,4 @@
-"""Configuracion de Alembic para el POS Bar.
+"""Configuracion de Alembic para Bolirana Los Bros.
 
 - Toma la URL de conexion desde la configuracion de la app (`settings`),
   que a su vez la lee de `infra/.env` (dev) o de las env vars (produccion).

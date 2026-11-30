@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Carga idempotente del catálogo de productos en POS Bar.
+"""Carga idempotente del catálogo de productos en Bolirana Los Bros.
 
 Uso:
     export POSBAR_URL="https://spas-decorating-jul-blonde.trycloudflare.com"

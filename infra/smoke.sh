@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# smoke.sh — Prueba de humo del POS Bar contra un host desplegado.
+# smoke.sh — Prueba de humo de Bolirana Los Bros contra un host desplegado.
 #
 # Uso:
 #   ./smoke.sh https://pos.ejemplo.com

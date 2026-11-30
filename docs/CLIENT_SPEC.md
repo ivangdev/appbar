@@ -1,4 +1,4 @@
-# 📋 Especificación POS Bar — Documento de Requisitos
+# 📋 Especificación Bolirana Los Bros — Documento de Requisitos
 
 > Versión para cliente.  
 > *Basado en [`specs/PDR.yaml`](./specs/PDR.yaml) (spec técnica).*
@@ -6,7 +6,7 @@
 ---
 
 ## 🏷️ 1. Nombre del Proyecto
-**POS Bar Digital** — Sistema web para el manejo de mesas, órdenes y pagos de un bar.
+**Bolirana Los Bros** — Sistema web para el manejo de mesas, órdenes y pagos de la bolirana.
 
 ---
 

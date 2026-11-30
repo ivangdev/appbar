@@ -1,1 +1,1 @@
-"""Tests del backend POS Bar."""
+"""Tests del backend Bolirana Los Bros."""

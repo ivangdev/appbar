@@ -1,8 +1,8 @@
-# POS Bar
+# Bolirana Los Bros
 
-Sistema de punto de venta para bar: mesas en tiempo real, órdenes, abonos
-parciales, pago total, corte del día e inventario simple (stock por producto
-con alertas de mínimo).
+Sistema de punto de venta para la bolirana "Bolirana Los Bros": mesas en tiempo
+real, órdenes, abonos parciales, pago total, corte del día e inventario simple
+(stock por producto con alertas de mínimo).
 
 - **Backend**: FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16
 - **Frontend**: Next.js 16 (App Router) + TypeScript + Tailwind + TanStack Query

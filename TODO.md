@@ -1,4 +1,4 @@
-# ✅ POS Bar — Plan de trabajo incremental (specs-first)
+# ✅ Bolirana Los Bros — Plan de trabajo incremental (specs-first)
 
 Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5.0).
 

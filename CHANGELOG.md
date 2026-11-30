@@ -1,6 +1,6 @@
 # Changelog
 
-Todas las versiones relevantes del POS Bar. Formato basado en *Keep a Changelog*.
+Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a Changelog*.
 
 ## [1.7.1] — 2026-11-29 (en progreso)
 
@@ -12,12 +12,13 @@ Rebrand a **Bolirana Los Bros** (el nombre real del negocio) sin tocar identific
   email del login pasa a `mesero@ejemplo.com` (los meseros no llevan la marca).
 - `FastAPI(title="Bolirana Los Bros API", version="1.7.1")` y `frontend/package.json`
   en `1.7.1`. Tipos TS regenerados desde el contrato.
+- Marca visible: nav (`nav.tsx`), login (`"Bolirana Los Bros — Ingreso"`, placeholder
+  genérico), metadata (`layout.tsx`) y encabezados de README y `docs/*`.
 - **No** se renombran contenedores, volúmenes de BD, el servicio de Cloudflared,
   `POSTGRES_DB`, los eventos `posbar:*` ni los IDs de npm: cambiarlos rompería el
   despliegue y los backups existentes. Queda documentado como deuda en la auditoría.
 
 ### Pendiente en esta versión
-- F1: marca visible en nav, login y metadata.
 - F2: correo del admin de la marca + endurecimiento del WebSocket (Origin, cierre al logout).
 - F3: `docs/AUDIT.md`.
 

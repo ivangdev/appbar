@@ -1,4 +1,4 @@
-# Checklist de aceptación — POS Bar v1.7
+# Checklist de aceptación — Bolirana Los Bros v1.7
 
 Para firmar la entrega. Cada paso se ejecuta en el entorno final (VPS) con un
 usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.

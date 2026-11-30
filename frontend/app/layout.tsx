@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "POS Bar",
-  description: "Punto de venta para bar",
+  title: "Bolirana Los Bros",
+  description: "Punto de venta de la bolirana Bolirana Los Bros",
 };
 
 export const viewport: Viewport = {

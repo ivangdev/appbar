@@ -1,4 +1,4 @@
-# Despliegue — POS Bar
+# Despliegue — Bolirana Los Bros
 
 Guía operativa para llevar el stack a producción en el VPS, mantenerlo y
 verificarlo. La fuente de verdad de las reglas de negocio es `specs/PDR.yaml`.
@@ -101,7 +101,7 @@ Servicio `~/.config/systemd/user/cloudflared-posbar.service`:
 
 ```ini
 [Unit]
-Description=Cloudflare Quick Tunnel para POS Bar
+Description=Cloudflare Quick Tunnel para Bolirana Los Bros
 After=network-online.target
 Wants=network-online.target
 

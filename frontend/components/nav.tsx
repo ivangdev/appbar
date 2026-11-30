@@ -114,7 +114,7 @@ export function Nav() {
               <Beer className="h-4 w-4" />
             </div>
             <span className="hidden text-sm font-semibold text-foreground sm:inline">
-              POS Bar
+              Bolirana Los Bros
             </span>
           </Link>
 

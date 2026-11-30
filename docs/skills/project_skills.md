@@ -1,4 +1,4 @@
-# Skills y Contexto del Proyecto POS Bar
+# Skills y Contexto del Proyecto Bolirana Los Bros
 
 ## Visión General
 Sistema POS (Point of Sale) para bar con arquitectura Next.js (frontend) + FastAPI (backend) + PostgreSQL. Desarrollo Spec-Driven (PDR.yaml es la fuente de verdad).

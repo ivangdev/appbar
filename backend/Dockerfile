@@ -1,5 +1,5 @@
 # =============================================================================
-# backend/Dockerfile — POS Bar API (FastAPI)
+# backend/Dockerfile — Bolirana Los Bros API (FastAPI)
 # Build multi-stage ligero. Ejecuta migraciones Alembic antes de arrancar uvicorn.
 # =============================================================================
 FROM python:3.12-slim AS runtime
