@@ -21,8 +21,15 @@ Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca
 - CI, README y docs de despliegue apuntan a `blb`/`blb_*`.
 - Correos de prueba en tests: `@posbar.com` → `@blb.com`.
 
+### R2 — Base de datos renombrada
+- `ALTER DATABASE pos_bar RENAME TO blb` en VPS y desarrollo local, con backup
+  fresco y sin conexiones activas al momento del renombrado.
+- `infra/.env` actualizado en la misma ventana (`POSTGRES_DB=blb`); el backend
+  se recreó con el nuevo nombre y no se generó admin duplicado.
+- Verificado en producción: 1 admin activo, catálogo 26 productos, OpenAPI 1.7.3,
+  login 200, marca visible y WS mismo-origen 101 / origen ajeno 403.
+
 ### Pendiente en esta versión
-- R2: `ALTER DATABASE pos_bar RENAME TO blb` + `infra/.env` en la misma ventana.
 - R3: renombrar servicio `cloudflared-blb.service` y publicar la nueva URL.
 - R4: P2.4 (targets 44 px + axe) y verificación final. P2.5 queda documentado;
   P2.6 se difiere hasta que existan roles de invitado.
