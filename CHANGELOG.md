@@ -41,7 +41,27 @@ Gestión de mesas desde el tablero: el mesero crea, etiqueta, cierra y reutiliza
   `table_created`/`table_archived` (incluido en pago total).
 - Suite backend completa: **110 passed**, `ruff` limpio, `mypy --strict` sin
   errores.
-- Fase 2 (frontend) y Fase 3 (E2E/docs) pendientes.
+
+### Verificado (Fase 2 — frontend)
+- Tablero `/tables` reescrito: mesero (y admin) crean, etiquetan, cierran y
+  reutilizan mesas sin entrar a Admin; pestañas Activas/Archivadas para ambos
+  roles; dialogo único crear/reutilizar/editar con error 409 visible.
+- Feedback optimista en crear/etiquetar/cerrar con rollback automático; la
+  respuesta del servidor reemplaza la fila temporal al instante (evita actuar
+  sobre un id inexistente).
+- WebSocket con **coalescing** (una ráfaga → una invalidación), invalidación al
+  reconectar y al volver la pestaña (`useRefreshOnVisible`).
+- Vista Archivadas filtra localmente (`is_active`), ya que
+  `include_inactive=true` devuelve activas + archivadas.
+- Targets táctiles ≥ 44 px en los controles nuevos; español; foco visible.
+- 19 tests unitarios nuevos (49 en total): hook WS (coalescing, backoff,
+  reconexión, 1008), mutaciones optimistas (6 escenarios), diálogo (6) y
+  `useRefreshOnVisible` (3).
+- `eslint`, `vitest` (49), `next build`, E2E (25 passed / 3 skipped) y
+  verificación manual con Playwright del flujo completo como mesero.
+
+### Pendiente
+- Fase 3 (E2E v1.7 + docs de cierre).
 
 ## [1.6.0] — 2026-11-29
 
