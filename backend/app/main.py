@@ -1,4 +1,4 @@
-"""Punto de entrada de la aplicacion FastAPI (POS Bar).
+"""Punto de entrada de la aplicacion FastAPI (Bolirana Los Bros).
 
 Ejecutar en dev:
     ./.venv/bin/uvicorn app.main:app --reload
@@ -41,7 +41,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="POS Bar API", version="1.7.0", lifespan=lifespan)
+app = FastAPI(title="Bolirana Los Bros API", version="1.7.1", lifespan=lifespan)
 
 # Rate limiting (slowapi): estado + manejador de error 429.
 app.state.limiter = limiter

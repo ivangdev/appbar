@@ -1,4 +1,4 @@
-"""Constantes centralizadas para el proyecto POS Bar.
+"""Constantes centralizadas para el proyecto Bolirana Los Bros.
 
 Un solo punto de verdad para valores que aparecen en múltiples lugares.
 Evita numbers/mágicos strings esparcidos por el código.

@@ -1281,7 +1281,7 @@ export interface components {
         UserLogin: {
             /**
              * Format: email
-             * @example mesero@posbar.com
+             * @example mesero@ejemplo.com
              */
             email: string;
             /** Format: password */

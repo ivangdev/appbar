@@ -1,11 +1,11 @@
 # =============================================================================
 # PDR — Product Development Roadmap
-# POS (Point of Sale) para bar
+# POS (Point of Sale) para la bolirana "Bolirana Los Bros"
 # Spec-Driven Development. Machine-readable + human-friendly YAML.
 # =============================================================================
 
 meta:
-  name: "POS Bar System"
+  name: "Bolirana Los Bros"
   version: "1.7"
   stack:
     frontend: "Next.js 16.4 (App Router, Turbopack, React 19.3)"
@@ -21,10 +21,10 @@ meta:
     testing: "Vitest / Pytest / Playwright / Pact / OWASP ZAP"
 
 vision: >
-  Aplicacion web POS para bar. El mesero abre mesas, agrega productos,
-  ve subtotal en vivo, cierra la orden y cobra de dos formas: pago parcial
-  por items/cantidad (por ejemplo "3 pokers") o pago total del saldo sin
-  seleccionar items. Metodos: efectivo / Nequi / transferencia. La mesa
+  Aplicacion web POS para la bolirana "Bolirana Los Bros". El mesero abre mesas,
+  agrega productos, ve subtotal en vivo, cierra la orden y cobra de dos formas:
+  pago parcial por items/cantidad (por ejemplo "3 pokers") o pago total del
+  saldo sin seleccionar items. Metodos: efectivo / Nequi / transferencia. La mesa
   sigue occupied mientras el saldo pendiente sea mayor a 0; se libera
   (free) solo cuando el saldo llega a 0. El admin gestiona usuarios,
   categorias, productos y mesas. El mesero tambien ve el corte del dia.

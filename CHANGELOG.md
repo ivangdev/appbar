@@ -2,6 +2,25 @@
 
 Todas las versiones relevantes del POS Bar. Formato basado en *Keep a Changelog*.
 
+## [1.7.1] — 2026-11-29 (en progreso)
+
+Rebrand a **Bolirana Los Bros** (el nombre real del negocio) sin tocar identificadores técnicos.
+
+### Cambiado
+- Spec-first: `specs/PDR.yaml` (`meta.name`, `vision`) y `specs/openapi.yaml`
+  (`info.title`, `info.description`, `version: 1.7.1`) adoptan la marca. El ejemplo de
+  email del login pasa a `mesero@ejemplo.com` (los meseros no llevan la marca).
+- `FastAPI(title="Bolirana Los Bros API", version="1.7.1")` y `frontend/package.json`
+  en `1.7.1`. Tipos TS regenerados desde el contrato.
+- **No** se renombran contenedores, volúmenes de BD, el servicio de Cloudflared,
+  `POSTGRES_DB`, los eventos `posbar:*` ni los IDs de npm: cambiarlos rompería el
+  despliegue y los backups existentes. Queda documentado como deuda en la auditoría.
+
+### Pendiente en esta versión
+- F1: marca visible en nav, login y metadata.
+- F2: correo del admin de la marca + endurecimiento del WebSocket (Origin, cierre al logout).
+- F3: `docs/AUDIT.md`.
+
 ## [1.7.0] — 2026-11-29
 
 Gestión de mesas desde el tablero: el mesero crea, etiqueta, cierra y reutiliza.

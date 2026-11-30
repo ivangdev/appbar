@@ -1,14 +1,14 @@
 # =============================================================================
-# openapi.yaml — POS Bar API v1 (OpenAPI 3.1)
+# openapi.yaml — Bolirana Los Bros API v1 (OpenAPI 3.1)
 # Fuente de verdad para el contrato REST. Generado desde specs/PDR.yaml.
 # Valido con Swagger Editor / `fastapi[standard]`.
 # =============================================================================
 openapi: 3.1.0
 
 info:
-  title: POS Bar API
+  title: Bolirana Los Bros API
   description: |
-    API REST para punto de venta de bar.
+    API REST del punto de venta de la bolirana "Bolirana Los Bros".
     - Login obligatorio (admin / waiter).
     - Gestion de mesas, ordenes, items, pagos parciales por item (pokers) y pago total.
     - Reportes de cierre de dia y analitica (ventas, ticket promedio, margenes).
@@ -20,7 +20,7 @@ info:
     Pagos: POST /orders/{id}/pay acepta header Idempotency-Key para evitar cobros duplicados.
     Errores: {"code": "<codigo estable>", "detail": "<mensaje>"}.
     WebSocket: autenticado por cookie HttpOnly access_token (jamas token en la URL).
-  version: "1.7.0"
+  version: "1.7.1"
 
 servers:
   - url: https://bar.local/v1    # cambia por tu dominio DuckDNS / real
@@ -62,7 +62,7 @@ components:
       type: object
       required: [email, password]
       properties:
-        email: { type: string, format: email, example: mesero@posbar.com }
+        email: { type: string, format: email, example: mesero@ejemplo.com }
         password: { type: string, format: password, minLength: 8 }
 
     UserRead:
