@@ -9,12 +9,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class TableCreate(BaseModel):
-    """Datos para crear una mesa (solo admin)."""
+    """Datos para crear una mesa (admin o mesero)."""
 
     table_number: int = Field(
         ge=1,
         le=999,
-        description="Numero identificador de la mesa (unico)",
+        description="Numero identificador de la mesa (unico entre activas)",
     )
     label: str | None = Field(
         default=None,
@@ -24,7 +24,7 @@ class TableCreate(BaseModel):
 
 
 class TableUpdate(BaseModel):
-    """Datos para actualizar una mesa (solo admin)."""
+    """Datos para actualizar una mesa (admin o mesero)."""
 
     label: str | None = Field(
         default=None,

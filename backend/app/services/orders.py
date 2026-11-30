@@ -21,6 +21,7 @@ from app.core.websocket import broadcast_event
 from app.models.enums import OrderStatus, TableStatus
 from app.models.order import Order
 from app.models.table import Table
+from app.services.tables import emit_table_event
 
 ACTIVE_STATUSES = (
     OrderStatus.OPEN.value,
@@ -76,6 +77,7 @@ def apply_payment_state(order: Order, table: Table) -> None:
     if is_paid and table.is_active:
         table.is_active = False
         table.archived_at = dt.datetime.now(dt.UTC)
+        emit_table_event("table_archived", table)
 
 
 def active_order_for_table(db: Session, table_id: object) -> Order | None:

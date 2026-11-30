@@ -32,12 +32,13 @@ def test_create_table_admin(
     assert body["status"] == "free"
 
 
-def test_create_table_forbidden_for_waiter(
+def test_create_table_allowed_for_waiter(
     client: TestClient, waiter_user: User, login: Callable[[str], None]
 ) -> None:
+    """El mesero tambien puede crear mesas (v1.7)."""
     login(waiter_user.email)
     response = client.post("/v1/tables", json={"table_number": _unique_table_number(client)})
-    assert response.status_code == 403
+    assert response.status_code == 201
 
 
 def test_create_table_duplicate_conflict(

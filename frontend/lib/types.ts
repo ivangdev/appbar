@@ -44,6 +44,8 @@ export type AnalyticsReport = Schemas["AnalyticsReport"];
 // unico payload de orden para todos los `order_*`/`payment_*` + el de mesa.
 export interface TableEvent {
   type:
+    | "table_created"
+    | "table_archived"
     | "table_status_update"
     | "new_order"
     | "order_updated"
@@ -56,6 +58,8 @@ export interface TableEvent {
     order_id?: string;
     table_id: string;
     table_number: number;
+    label?: string | null;
+    archived_at?: string | null;
     status?: OrderStatus;
     table_status?: TableStatus;
     total_amount?: number;

@@ -1,7 +1,8 @@
 """Endpoints de mesas.
 
-- GET: mesero/admin (por defecto solo activas; admin puede incluir archivadas).
-- POST/PATCH/DELETE: solo admin.
+- GET: mesero/admin (por defecto solo activas; cualquiera puede incluir archivadas).
+- POST/PATCH: admin o mesero.
+- DELETE: solo admin.
 - POST /{id}/archive: admin o mesero.
 """
 
@@ -24,7 +25,7 @@ from app.models.table import Table
 from app.models.user import User
 from app.schemas.table import TableCreate, TableRead, TableUpdate
 from app.services import tables as tables_service
-from app.services.tables import get_table_or_404
+from app.services.tables import emit_table_event, get_table_or_404
 
 router = APIRouter(prefix="/tables", tags=["tables"])
 
@@ -52,17 +53,17 @@ def list_tables(
     db: DbSession,
     include_inactive: Annotated[bool, Query()] = False,
 ) -> list[Table]:
-    """Lista mesas activas + estado. include_inactive=true (solo admin) incluye archivadas."""
-    is_admin = _user.role == UserRole.ADMIN.value
-    return tables_service.list_tables(db, include_inactive=(is_admin and include_inactive))
+    """Lista mesas activas + estado. include_inactive=true incluye archivadas."""
+    return tables_service.list_tables(db, include_inactive=include_inactive)
 
 
 @router.post("", response_model=TableRead, status_code=status.HTTP_201_CREATED)
-def create_table(payload: TableCreate, db: DbSession, _user: AdminUser) -> Table:
-    """Crea una mesa (admin). 409 si el numero ya existe entre activas."""
+def create_table(payload: TableCreate, db: DbSession, _user: CurrentUser) -> Table:
+    """Crea una mesa (admin o mesero). 409 si el numero ya existe entre activas."""
     table = tables_service.create_table(db, payload)
     _commit_or_conflict(db)
     db.refresh(table)
+    emit_table_event("table_created", table)
     return table
 
 
@@ -71,9 +72,9 @@ def update_table(
     id: uuid.UUID,  # noqa: A002
     payload: TableUpdate,
     db: DbSession,
-    _user: AdminUser,
+    _user: CurrentUser,
 ) -> Table:
-    """Actualiza la etiqueta de una mesa (admin)."""
+    """Actualiza la etiqueta de una mesa (admin o mesero)."""
     table = get_table_or_404(db, id)
     tables_service.update_table(db, table, payload)
     db.commit()
@@ -83,7 +84,7 @@ def update_table(
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_table(id: uuid.UUID, db: DbSession, _user: AdminUser) -> None:  # noqa: A002
-    """Elimina una mesa (admin). 409 si tiene ordenes asociadas: usa /archive en su lugar."""
+    """Elimina una mesa (solo admin). 409 si tiene ordenes asociadas: usa /archive en su lugar."""
     table = get_table_or_404(db, id)
 
     has_orders = db.scalar(select(Order.id).where(Order.table_id == id).limit(1))
@@ -106,7 +107,10 @@ def archive_table(
 ) -> Table:
     """Archiva una mesa cuya ultima orden este paid/cancelled."""
     table = get_table_or_404(db, id)
+    was_active = table.is_active
     archived = tables_service.archive_table(db, table)
     db.commit()
     db.refresh(archived)
+    if was_active and not archived.is_active:
+        emit_table_event("table_archived", archived)
     return archived

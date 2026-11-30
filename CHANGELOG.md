@@ -34,7 +34,14 @@ Gestión de mesas desde el tablero: el mesero crea, etiqueta, cierra y reutiliza
   cambiadas en `lib/api-types.ts` → la forma del contrato no cambia.
 - Suite sin regresión tras el bump: 104 tests backend, 29 frontend, 25 E2E
   (3 skipped), `ruff`, `mypy --strict`, `eslint`, `next build`.
-- Fase 1 (backend), Fase 2 (frontend) y Fase 3 (E2E/docs) pendientes.
+
+### Verificado (Fase 1 — backend)
+- 6 tests nuevos en `backend/tests/test_hardening_v17.py`: mesero crea/etiqueta/
+  cierra/reutiliza mesas, 403 en `DELETE`, archivado idempotente, WS
+  `table_created`/`table_archived` (incluido en pago total).
+- Suite backend completa: **110 passed**, `ruff` limpio, `mypy --strict` sin
+  errores.
+- Fase 2 (frontend) y Fase 3 (E2E/docs) pendientes.
 
 ## [1.6.0] — 2026-11-29
 
