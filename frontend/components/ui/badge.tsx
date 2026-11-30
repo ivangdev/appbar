@@ -17,7 +17,7 @@ const variantClasses: Record<string, string> = {
   outline:
     "rounded text-xs font-medium px-2 py-1 border border-border bg-transparent text-muted-foreground",
   danger:
-    "rounded text-xs font-medium px-2 py-1 border border-destructive/20 bg-destructive/10 text-destructive",
+    "rounded text-xs font-medium px-2 py-1 border border-destructive bg-destructive text-destructive-foreground",
   open: "rounded text-xs font-medium px-2 py-1 border border-free/20 bg-free/10 text-free",
   closed:
     "rounded text-xs font-medium px-2 py-1 border border-closed/20 bg-closed/10 text-closed",
@@ -25,7 +25,7 @@ const variantClasses: Record<string, string> = {
     "rounded text-xs font-medium px-2 py-1 border border-occupied/20 bg-occupied/10 text-occupied",
   paid: "rounded text-xs font-medium px-2 py-1 border border-paid/20 bg-paid/10 text-paid",
   cancelled:
-    "rounded text-xs font-medium px-2 py-1 border border-destructive/20 bg-destructive/10 text-destructive",
+    "rounded text-xs font-medium px-2 py-1 border border-destructive bg-destructive text-destructive-foreground",
 };
 
 const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(

@@ -67,6 +67,7 @@ function NavLink({
     <Link
       href={href}
       onClick={onClick}
+      aria-label={label}
       className={cn(
         "group inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         mobile ? "min-h-11 w-full justify-start text-base" : "",
@@ -109,7 +110,11 @@ export function Nav() {
     <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md shadow-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5">
         <div className="flex items-center gap-4 lg:gap-6">
-          <Link href="/tables" className="flex items-center gap-2">
+          <Link
+            href="/tables"
+            aria-label="Bolirana Los Bros"
+            className="flex items-center gap-2"
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
               <Beer className="h-4 w-4" />
             </div>

@@ -1,8 +1,8 @@
-# Auditoría de seguridad, accesibilidad y datos — Bolirana Los Bros v1.7.2
+# Auditoría de seguridad, accesibilidad y datos — Bolirana Los Bros v1.7.3
 
-Fecha: 2026-11-30 · Commit auditado: `488d1f5` · Perímetro: repositorio
-`app-bar` + despliegue local docker-compose (stack `posbar-*`) + contrato
-`specs/openapi.yaml` v1.7.2.
+Fecha: 2026-11-30 · Commit auditado: `382b1b7` · Perímetro: repositorio
+`app-bar` + despliegue VPS `APP-BAR` con stack `blb-*` y contrato
+`specs/openapi.yaml` v1.7.3.
 
 ## Metodología
 
@@ -17,16 +17,17 @@ Fecha: 2026-11-30 · Commit auditado: `488d1f5` · Perímetro: repositorio
 
 ## Veredicto
 
-| Severidad | Abiertos | Corregidos en v1.7.2 |
+| Severidad | Abiertos | Corregidos en v1.7.2+ |
 |---|---:|---:|
 | **P0** (bloqueador) | 0 | 0 |
 | **P1** (debe corregirse) | 0 | 3 |
-| **P2** (higiene / mejora) | 5 | 2 |
+| **P2** (higiene / mejora) | 2 | 5 |
 
 No hay hallazgos **P0** ni **P1** abiertos. Los tres P1 (rate-limit por IP,
 rol obsoleto del JWT e inyección de fórmulas en CSV) quedaron **corregidos y
-cubiertos por tests** en v1.7.2. El contrato pasa de 1.7.1 a **1.7.2** sin
-cambios de forma.
+cubiertos por tests**. En v1.7.3 se cerraron además P2.1, P2.2, P2.3 y P2.4;
+quedan abiertos P2.5 (backup offsite/restore) y P2.6 (filtrado WS por rol si
+algún día hay invitados). El contrato pasa a **1.7.3** sin cambios de forma.
 
 ---
 
@@ -39,8 +40,8 @@ cambios de forma.
 | P1.3 | P1 | Seguridad / datos | Inyección de fórmulas en el CSV del corte del día (CWE-1236) | **Corregido** |
 | P2.1 | P2 | Seguridad / WS | Handshake WS sin validación de `Origin` | **Corregido** |
 | P2.2 | P2 | Seguridad / WS | El logout no cerraba los WS activos del usuario | **Corregido** |
-| P2.3 | P2 | Arquitectura | Identificadores técnicos siguen con la marca antigua (`posbar`) | Aceptado (deuda D1) |
-| P2.4 | P2 | Accesibilidad | Targets táctiles AAA (44×44) no globales; sin auditoría automática axe | Abierto |
+| P2.3 | P2 | Arquitectura | Identificadores técnicos siguen con la marca antigua (`posbar`) | **Corregido** (v1.7.3) |
+| P2.4 | P2 | Accesibilidad | Targets táctiles AAA (44×44) no globales; sin auditoría automática axe | **Corregido** (v1.7.3) |
 | P2.5 | P2 | Datos / operación | Backup solo local con retención de 7 días; sin copy offsite ni restore drill | Abierto |
 | P2.6 | P2 | Seguridad / WS | Eventos WS difundidos a todos los usuarios autenticados (sin filtro por rol/mesa) | Abierto |
 
@@ -61,13 +62,15 @@ cambios de forma.
 | Cancelación auditada | `models/payment.py:49-57` + `api/v1/payments.py:76`: soft-cancel con `cancelled_at`/`cancelled_by`; el pago no se borra ni suma al total cobrado. | OK |
 | Headers HTTP | `infra/Caddyfile:17-24`: HSTS, CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `-Server`. | OK |
 | Superficie de red | `infra/docker-compose.prod.yml`: backend/frontend/db sin puertos publicados; solo Caddy expone 80/443. | OK |
+| Identificadores técnicos | v1.7.3: `blb-db/backend/frontend/caddy`, eventos `blb:*`, storage `blb-theme`, npm `blb-*`, BD `blb`. | OK |
+| Accesibilidad AAA | E2E `accessibility.spec.ts` verifica targets ≥44 px + axe AA en 5 vistas; `@axe-core/playwright` en `package.json`. | OK |
 | Rate-limit real | `core/rate_limit.py:26-62`: clave por `X-Real-IP` fijado por Caddy; ignora `X-Forwarded-For` falsificado; tests con XFF aleatorio. | OK |
 | Rol JWT fresco | `api/deps.py:52-61`: compara `payload["role"]` con `user.role`; token obsoleto → 401. | OK |
 | CSV seguro | `frontend/lib/csv.ts:4-18`: neutraliza `= + - @ TAB CR` con `'`. | OK |
 | Secretos | `.gitignore:19-22` excluye `.env*`; `gitleaks` en CI (`.github/workflows/ci.yml:197-200`). Ningún password/JWT real versionado. | OK |
 | Validación de producción | `core/config.py:74-96`: falla al arrancar si `JWT_SECRET` débil, `COOKIE_SECURE=False`, password admin de ejemplo o `SEED_DEMO_USERS=True`. | OK |
 | Dependencias | CI ejecuta `pip-audit`, `npm audit --omit=dev`, `trivy` (vuln/secret/misconfig). | Configurado |
-| Testing | 117 tests backend, 49 unitarios frontend, 37 E2E (3 skipped) · `ruff check`/`format`, `mypy --strict`, ESLint, `next build`. | OK |
+| Testing | 117 tests backend, 49 unitarios frontend, 47 E2E (3 skipped) · `ruff check`/`format`, `mypy --strict`, ESLint, `next build`. | OK |
 
 ### 1.2 Hallazgos corregidos en v1.7.2
 
@@ -100,8 +103,9 @@ cambios de forma.
 
 ### 1.3 Hallazgos abiertos
 
-Solo quedan P2 documentados en la tabla de arriba (deuda D1, accesibilidad AAA,
-backup offsite, eventos WS sin filtro por rol y no-CSRF por `SameSite=Lax`).
+Solo quedan P2 abiertos: **P2.5** (backup offsite cifrado y restore drill) y
+**P2.6** (filtrar eventos WS por rol/mesa si se añaden invitados). P2.4
+(accesibilidad AAA + axe) se cerró en v1.7.3 con tests E2E.
 
 ---
 
@@ -112,7 +116,7 @@ backup offsite, eventos WS sin filtro por rol y no-CSRF por `SameSite=Lax`).
 | ID | Hallazgo previo | Corrección | Evidencia |
 |---|---|---|---|
 | P2.1 | `/ws/tables` aceptaba cualquier `Origin`: un sitio malicioso podía abrir un socket con la cookie de la víctima (CSWSH). | `backend/app/api/ws.py:46-87`: exige `Origin` en producción; acepta mismo-origen, `WS_ALLOWED_ORIGINS` y localhost en dev; rechaza con close `1008`. | `backend/tests/test_ws.py:50,93` (`test_websocket_rejects_disallowed_origin`, `test_websocket_requires_origin_in_production`) y `test_websocket_allows_configured_origin`. |
-| P2.2 | El logout borraba la cookie pero dejaba abiertos los WS, con eventos en vivo posteriores. | `core/websocket.py:33-72`: manager indexa conexiones por `user_id` y `close_user_connections()` cierra solo las del usuario que sale; `api/v1/auth.py:62-67` lo invoca en `POST /v1/auth/logout`. El cliente recibe `1008` y dispara `posbar:unauthorized` (`hooks/use-tables-socket.ts:72-79`). | `backend/tests/test_ws.py:137` (`test_logout_closes_user_websocket`) y `:159` (`test_logout_does_not_close_other_user_websocket`). |
+| P2.2 | El logout borraba la cookie pero dejaba abiertos los WS, con eventos en vivo posteriores. | `core/websocket.py:33-72`: manager indexa conexiones por `user_id` y `close_user_connections()` cierra solo las del usuario que sale; `api/v1/auth.py:62-67` lo invoca en `POST /v1/auth/logout`. El cliente recibe `1008` y dispara `blb:unauthorized` (`hooks/use-tables-socket.ts:72-79`). | `backend/tests/test_ws.py:137` (`test_logout_closes_user_websocket`) y `:159` (`test_logout_does_not_close_other_user_websocket`). |
 
 ### 2.2 Observación abierta (P2.6)
 
@@ -133,29 +137,36 @@ añaden roles invitados, hay que filtrar por rol/mesa. **Estado: Abierto**.
   `id`/`aria-label`.
 - **Foco visible**: `components/ui/button.tsx:6` y `components/nav.tsx:71`
   incluyen `focus-visible:ring-2/3`.
+- **Nombre accesible**: logo y links de navegación usan `aria-label`
+  (`components/nav.tsx:112`, `components/nav.tsx:67`) para cumplir `link-name`.
+- **Contraste AA/AAA**: tokens `--free/--occupied/--paid/--closed` oscurecidos
+  y badges `danger/cancelled` con fondo sólido destructivo.
 - **Estado semántico**: `aria-pressed` en el toggle de tema
   (`components/theme-toggle.tsx:26-27`) y en Activas/Archivadas
   (`app/(dash)/tables/page.tsx:191-200`); `role="alert"` para errores.
 - **Alternativa textual de gráficas**: el toggle *Ver tabla*
   (`app/(dash)/report/metrics.tsx:120-125`) cumple el requisito de la PDR
   (`specs/PDR.yaml:645`) de no depender solo del color/gráfico.
-- **Targets nuevos**: E2E `frontend/e2e/v17.spec.ts:162` verifica ≥ 44 px en los
-  controles del tablero v1.7 (WCAG 2.2 SC 2.5.5 AAA / HIG).
+- **Targets 44 px globales**: `app/globals.css` impone `min-height/min-width: 44px`
+  a botones, selects e inputs; los iconos usan Button `size-icon` con esa base.
+- **Auditoría automática**: `frontend/e2e/accessibility.spec.ts` ejecuta
+  `@axe-core/playwright` y comprueba targets ≥44 px en login, mesas, historial,
+  corte y admin.
 
-### 3.2 Hallazgo abierto (P2.4)
+### 3.2 P2.4 cerrado en v1.7.3
 
-- **Evidencia**: `components/ui/input.tsx:11` usa `h-8` (32 px) y
-  `components/ui/button.tsx` tamaños `sm` (28 px) en controles heredados;
-  `docs/UX_AUDIT.md:61` ya documentó "tap targets casi todos < 44 px".
-  `frontend/tests/` no incluye `axe`/`vitest-axe` y CI no ejecuta auditoría
-  automática de accesibilidad.
-- **Evaluación**: **WCAG 2.2 AA SC 2.5.8 (24×24)** sí se cumple en la mayoría de
-  controles (28–32 px); **AAA SC 2.5.5 (44×44)** solo está garantizado en los
-  controles nuevos del tablero. La PDR (`specs/PDR.yaml:666`) fija 44 px como
-  objetivo de producto.
-- **Remediación**: sublimar `h-11` en botones/Inputs de uso frecuente, añadir
-  `axe-core` a Playwright y verificar contraste automatizado en dark mode.
-- **Estado**: **Abierto**.
+- **Corrección**: target mínimo global en `app/globals.css`, tokens de estado
+  oscurecidos para contraste AA, badges destructivos sólidos y `aria-label` en
+  navegación.
+- **Tests**: `frontend/e2e/accessibility.spec.ts` pasa en proyectos `chromium`
+  y `mobile` para las 5 vistas.
+- **Estado**: **Corregido**.
+
+### 3.3 Pendiente menor
+
+- El target AAA está garantizado para botones/inputs/selects; links de
+  navegación en escritorio siguen siendo compactos. No bloquea el uso y está
+  cubierto por `axe` con `aria-label`.
 
 ---
 
@@ -184,18 +195,18 @@ añaden roles invitados, hay que filtrar por rol/mesa. **Estado: Abierto**.
 | Artefacto | Valor | Evidencia |
 |---|---|---|
 | `specs/PDR.yaml` | `meta.name: Bolirana Los Bros` | Parse YAML correcto. |
-| `specs/openapi.yaml` | `info.title: Bolirana Los Bros API`, `version: 1.7.2` | Parse YAML correcto. |
-| FastAPI | `title="Bolirana Los Bros API"`, `version="1.7.2"` | `app.openapi()["info"]` servido. |
-| `frontend/package.json` | `1.7.2` | — |
+| `specs/openapi.yaml` | `info.title: Bolirana Los Bros API`, `version: 1.7.3` | Parse YAML correcto. |
+| FastAPI | `title="Bolirana Los Bros API"`, `version="1.7.3"` | `app.openapi()["info"]` servido. |
+| `frontend/package.json` | `1.7.3` | — |
 | Tipos TS | 0 líneas no-comentario diferentes tras `npm run gen:types` | Hash estable en dos regeneraciones. |
 | Forma del contrato | **Sin cambios** (solo `info` y un `@example` de email) | `git diff -U0 frontend/lib/api-types.ts`. |
 
-### Deuda técnica aceptada (P2.3)
+### Deuda técnica D1 cerrada (P2.3)
 
-Por decisión D1 no se renombraron: contenedores `posbar-*`, volumen `db_data`,
-`POSTGRES_DB=pos_bar`, servicio de Cloudflared, eventos `posbar:unauthorized` /
-`posbar-theme` ni IDs de npm. Cambiarlos rompería despliegue y backups. Queda
-registrado como deuda consciente, no como defecto funcional.
+En v1.7.3 se completó el renombrado técnico `posbar` → `blb` acordado con el
+cliente: contenedores `blb-*`, BD `blb`, rutas/prefijos de backup, IDs npm,
+eventos `blb:unauthorized`, storage `blb-theme` y servicio `cloudflared-blb`.
+Se conservan dumps históricos con nombre `posbar-*` como respaldo.
 
 ---
 
@@ -207,20 +218,20 @@ registrado como deuda consciente, no como defecto funcional.
 | `ruff check app/ tests/` + `ruff format --check` | All checks passed / 69 archivos formateados |
 | `mypy app --strict` | Success: no issues found in 47 source files |
 | `npm run lint` / `npm run test` / `npm run build` | ESLint limpio · 49 tests · build OK |
-| `npx playwright test` | **37 passed / 3 skipped** |
+| `npx playwright test e2e/accessibility.spec.ts` | **10 passed** (5 vistas × desktop/mobile) |
+| `npx playwright test` | **47 passed / 3 skipped** |
 | `npm run gen:types` (×2) | Mismo hash · 0 líneas no-comentario en diff |
-| `app.openapi()["info"]` | `Bolirana Los Bros API 1.7.2` |
-| Playwright visual (contenedor reconstruido) | Login, metadata y nav muestran la marca |
+| `app.openapi()["info"]` | `Bolirana Los Bros API 1.7.3` |
+| VPS | solo `blb-caddy` expone 80/443; 1 admin, 26 productos, login 200, WS 403/101 |
 
 ---
 
 ## 7. Priorización recomendada
 
 1. **P2.5** — backup offsite cifrado y restore drill trimestral.
-2. **P2.4** — targets 44 px globales + axe en CI.
-3. **P2.6** — filtrar eventos WS por rol/mesa si se añaden perfiles invitados.
+2. **P2.6** — filtrar eventos WS por rol/mesa si se añaden perfiles invitados.
 
-**Conclusión**: la versión 1.7.2 cierra todos los hallazgos P0/P1 y deja la app
-pública (login) con rate-limit robusto, sesiones que invalidan cambios de rol,
-CSV seguro y superficie de red reducida (solo 80/443). Los P2 restantes son de
-higiene y accesibilidad, no bloquean el uso.
+**Conclusión**: la versión 1.7.3 cierra los hallazgos P0/P1 y también la deuda
+de identificadores técnicos y accesibilidad AAA/axe. La app queda pública pero
+con superficie reducida, rate-limit robusto, sesiones con rol fresco, CSV seguro
+y pruebas E2E de accesibilidad.

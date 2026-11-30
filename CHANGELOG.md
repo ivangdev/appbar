@@ -37,8 +37,18 @@ Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca
   `https://told-star-gardening-smilies.trycloudflare.com` (verificada: login 200
   y marca visible). La anterior quedó fuera de servicio (530).
 
+### R4a — P2.4 accesibilidad
+- Target táctil mínimo global: botones, selects e inputs con `min-height/min-width: 44px`.
+- Tokens de estado (`--free`, `--occupied`, `--paid`, `--closed`) oscurecidos y
+  badges `danger/cancelled` con fondo destructivo sólido para cumplir contraste AA.
+- `aria-label` en navegación (logo y links) para cumplir `link-name`.
+- Nuevo `frontend/e2e/accessibility.spec.ts` con `@axe-core/playwright` sobre
+  login, mesas, historial, corte y admin en desktop y mobile.
+- `docs/AUDIT.md`: P2.3 (deuda `posbar`) y P2.4 (accesibilidad AAA/axe) marcados
+  como corregidos; solo quedan P2.5 y P2.6.
+
 ### Pendiente en esta versión
-- R4: P2.4 (targets 44 px + axe) y verificación final. P2.5 queda documentado;
+- R4b: verificación final completa, despliegue y push. P2.5 queda documentado;
   P2.6 se difiere hasta que existan roles de invitado.
 
 ## [1.7.2] — 2026-11-30

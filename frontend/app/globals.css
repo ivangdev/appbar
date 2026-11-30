@@ -22,6 +22,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -65,10 +66,10 @@
   --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.82 0.18 80);
   --warning-foreground: oklch(0.205 0 0);
-  --free: oklch(0.6 0.18 260);
-  --occupied: oklch(0.7 0.18 50);
-  --paid: oklch(0.6 0.18 145);
-  --closed: oklch(0.65 0 0);
+  --free: oklch(0.45 0.18 260);
+  --occupied: oklch(0.48 0.17 50);
+  --paid: oklch(0.45 0.18 145);
+  --closed: oklch(0.45 0 0);
   --overlay: black;
   --radius: 0.625rem;
 }
@@ -140,4 +141,13 @@
 a,
 button {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+}
+
+/* Target táctil mínimo: WCAG 2.2 SC 2.5.5 (44x44) y objetivo del PDR. */
+button,
+[role="button"],
+select,
+input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  min-height: 44px;
+  min-width: 44px;
 }
