@@ -2,6 +2,23 @@
 
 Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a Changelog*.
 
+## [1.7.3] — 2026-11-30 (en progreso)
+
+Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca).
+
+### R0 — Spec-first
+- Versión en `specs/PDR.yaml`, `specs/openapi.yaml`, `backend/app/main.py` y
+  `frontend/package.json`: **1.7.3** (solo metadatos, sin cambios de forma).
+- Tipos TS regenerados desde el contrato (diff estable).
+
+### Pendiente en esta versión
+- R1: eventos, localStorage, IDs npm, `container_name`, prefijo de backups y
+  servicio de Cloudflared a `blb-*`.
+- R2: `ALTER DATABASE pos_bar RENAME TO blb` + `infra/.env` en la misma ventana.
+- R3: renombrar servicio `cloudflared-blb.service` y publicar la nueva URL.
+- R4: P2.4 (targets 44 px + axe) y verificación final. P2.5 queda documentado;
+  P2.6 se difiere hasta que existan roles de invitado.
+
 ## [1.7.2] — 2026-11-30
 
 Endurecimiento de seguridad antes de exposicion publica.

@@ -6,7 +6,7 @@
 
 meta:
   name: "Bolirana Los Bros"
-  version: "1.7"
+  version: "1.7.3"
   stack:
     frontend: "Next.js 16.4 (App Router, Turbopack, React 19.3)"
     backend: "FastAPI 0.115+ (Python 3.12, Pydantic v2)"

@@ -20,7 +20,7 @@ info:
     Pagos: POST /orders/{id}/pay acepta header Idempotency-Key para evitar cobros duplicados.
     Errores: {"code": "<codigo estable>", "detail": "<mensaje>"}.
     WebSocket: autenticado por cookie HttpOnly access_token (jamas token en la URL).
-  version: "1.7.2"
+  version: "1.7.3"
 
 servers:
   - url: https://bar.local/v1    # cambia por tu dominio DuckDNS / real

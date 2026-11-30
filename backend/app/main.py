@@ -41,7 +41,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Bolirana Los Bros API", version="1.7.2", lifespan=lifespan)
+app = FastAPI(title="Bolirana Los Bros API", version="1.7.3", lifespan=lifespan)
 
 # Rate limiting (slowapi): estado + manejador de error 429.
 app.state.limiter = limiter
