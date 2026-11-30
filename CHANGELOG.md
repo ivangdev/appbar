@@ -47,9 +47,17 @@ Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca
 - `docs/AUDIT.md`: P2.3 (deuda `posbar`) y P2.4 (accesibilidad AAA/axe) marcados
   como corregidos; solo quedan P2.5 y P2.6.
 
-### Pendiente en esta versión
-- R4b: verificación final completa, despliegue y push. P2.5 queda documentado;
-  P2.6 se difiere hasta que existan roles de invitado.
+### R4b — Verificación final y despliegue
+- Desplegado en VPS: `git pull` + rebuild de frontend/caddy; todos los
+  contenedores `blb-*` healthy, solo Caddy expone 80/443.
+- Verificación fresca: 117 pytest, ruff/mypy OK, 49 Vitest, ESLint, build,
+  47 E2E (3 skipped), `gen:types` sin diff, OpenAPI 1.7.3.
+- VPS: 1 admin activo, catálogo 26 productos/precios correctos, login 200,
+  WS ajeno 403 / mismo-origen 101, túnel `cloudflared-blb.service` activo.
+
+Pendiente fuera de esta versión:
+- P2.5: backup offsite cifrado y restore drill (requiere destino/credenciales).
+- P2.6: filtrar eventos WS por rol/mesa si se añaden perfiles invitados.
 
 ## [1.7.2] — 2026-11-30
 
