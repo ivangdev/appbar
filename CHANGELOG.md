@@ -36,8 +36,12 @@ Rebrand a **Bolirana Los Bros** (el nombre real del negocio) sin tocar identific
   permitido, Origin configurado, Origin obligatorio en producción, logout cierra
   WS del usuario y no afecta a otros usuarios.
 
-### Pendiente en esta versión
-- F3: `docs/AUDIT.md`.
+### Documentación
+- `docs/AUDIT.md`: auditoría de seguridad, accesibilidad y datos v1.7.1 con
+  hallazgos P0/P1/P2, evidencia OWASP/WCAG y estado de corrección. Sin P0
+  abiertos; WS Origin y cierre al logout marcados como corregidos en esta
+  versión; tres hallazgos P1 (XFF en rate-limit, rol del JWT obsoleto e
+  inyección de fórmulas en CSV) quedan documentados como deuda priorizada.
 
 ## [1.7.0] — 2026-11-29
 
