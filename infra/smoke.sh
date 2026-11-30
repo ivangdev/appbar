@@ -43,10 +43,11 @@ grep -q HttpOnly "$COOKIE" || fail "la cookie no es HttpOnly"
 step "3. Mesas y catalogo"
 curl -fsS -b "$COOKIE" "$BASE/api/v1/tables" | grep -q '"id"' || fail "sin mesas"
 curl -fsS -b "$COOKIE" "$BASE/api/v1/categories" | grep -q '"id"' || fail "sin categorias"
-PRODUCT_ID=$(curl -fsS -b "$COOKIE" "$BASE/api/v1/products" | jget "['id']" 2>/dev/null) \
-  || PRODUCT_ID=$(curl -fsS -b "$COOKIE" "$BASE/api/v1/products" \
-     | python3 -c "import json,sys;d=json.load(sys.stdin);print(d[0]['id'])") \
+PRODUCT_JSON=$(curl -fsS -b "$COOKIE" "$BASE/api/v1/products" \
+  | python3 -c "import json,sys;d=json.load(sys.stdin);print(json.dumps(d[0]))") \
   || fail "sin productos"
+PRODUCT_ID=$(printf '%s' "$PRODUCT_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
+PRODUCT_PRICE=$(printf '%s' "$PRODUCT_JSON" | python3 -c "import json,sys;print(json.load(sys.stdin)['price'])")
 TABLE_ID=$(curl -fsS -b "$COOKIE" "$BASE/api/v1/tables" \
   | python3 -c "import json,sys;d=json.load(sys.stdin);libres=[t for t in d if t['status']=='free'];print(libres[0]['id'] if libres else d[0]['id'])")
 
@@ -60,7 +61,7 @@ ITEM_ID=$(curl -fsS -b "$COOKIE" -H 'Content-Type: application/json' \
 
 step "5. Abono parcial (1 unidad)"
 PARTIAL=$(curl -fsS -b "$COOKIE" -H 'Content-Type: application/json' \
-  -d "{\"amount\":5000,\"method\":\"cash\",\"allocations\":[{\"item_id\":\"$ITEM_ID\",\"quantity\":1}]}" \
+  -d "{\"amount\":$PRODUCT_PRICE,\"method\":\"cash\",\"allocations\":[{\"item_id\":\"$ITEM_ID\",\"quantity\":1}]}" \
   "$BASE/api/v1/orders/$ORDER_ID/pay")
 echo "$PARTIAL" | grep -q partially_paid || fail "el abono parcial no dejo la orden en partially_paid"
 
@@ -71,7 +72,8 @@ curl -fsS -b "$COOKIE" -X POST "$BASE/api/v1/payments/$PAYMENT_ID/cancel" \
 
 step "7. Pago total"
 curl -fsS -b "$COOKIE" -H 'Content-Type: application/json' \
-  -d '{"amount":10000,"method":"cash"}' "$BASE/api/v1/orders/$ORDER_ID/pay" \
+  -d "{\"amount\":$((PRODUCT_PRICE * 2)),\"method\":\"cash\"}" \
+  "$BASE/api/v1/orders/$ORDER_ID/pay" \
   | grep -q '"status":"paid"' || fail "el pago total no dejo la orden pagada"
 
 step "8. Corte del dia"
