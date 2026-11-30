@@ -3,7 +3,7 @@
 
 Uso:
     export POSBAR_URL="https://spas-decorating-jul-blonde.trycloudflare.com"
-    export POSBAR_ADMIN_EMAIL="admin@posbar.com"
+    export POSBAR_ADMIN_EMAIL="admin@boliranalosbros.com"
     export POSBAR_ADMIN_PASSWORD="admin12345"
     python3 infra/load_catalog.py
 

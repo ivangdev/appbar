@@ -55,13 +55,15 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-False}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-True}
       # Seed idempotente al arrancar (ver CMD del Dockerfile).
-      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Administrador}
-      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@posbar.com}
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Admin Bolirana Los Bros}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@boliranalosbros.com}
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:?define INITIAL_ADMIN_PASSWORD}
       SEED_DEMO_USERS: ${SEED_DEMO_USERS:-False}
       INITIAL_WAITER_NAME: ${INITIAL_WAITER_NAME:-Mesero}
-      INITIAL_WAITER_EMAIL: ${INITIAL_WAITER_EMAIL:-mesero@posbar.com}
+      INITIAL_WAITER_EMAIL: ${INITIAL_WAITER_EMAIL:-mesero@ejemplo.com}
       INITIAL_WAITER_PASSWORD: ${INITIAL_WAITER_PASSWORD:-mesero12345}
+      # Origenes permitidos para el handshake WebSocket (header Origin).
+      WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:-}
     ports:
       - "8000:8000"
     healthcheck:

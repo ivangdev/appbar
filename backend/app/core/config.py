@@ -47,15 +47,21 @@ class Settings(BaseSettings):
     # Rate limiting (slowapi). Se desactiva en tests.
     RATE_LIMIT_ENABLED: bool = True
 
+    # ------------------------- WebSocket -------------------------
+    # Origenes permitidos para el handshake WebSocket (header Origin).
+    # Separados por comas. Si esta vacio, se acepta solo mismo-origen.
+    # En dev se permite localhost:3000 implicitamente.
+    WS_ALLOWED_ORIGINS: str = ""
+
     # ------------------------- Seed inicial -------------------------
     # Usuario admin que se crea al arrancar si no existe (idempotente).
-    INITIAL_ADMIN_NAME: str = "Administrador"
-    INITIAL_ADMIN_EMAIL: str = "admin@posbar.com"
+    INITIAL_ADMIN_NAME: str = "Admin Bolirana Los Bros"
+    INITIAL_ADMIN_EMAIL: str = "admin@boliranalosbros.com"
     INITIAL_ADMIN_PASSWORD: str = _DEV_ADMIN_PASSWORD
     # Usuario mesero de ejemplo: solo se crea si SEED_DEMO_USERS=True (dev).
     SEED_DEMO_USERS: bool = False
     INITIAL_WAITER_NAME: str = "Mesero"
-    INITIAL_WAITER_EMAIL: str = "mesero@posbar.com"
+    INITIAL_WAITER_EMAIL: str = "mesero@ejemplo.com"
     INITIAL_WAITER_PASSWORD: str = "mesero12345"
 
     @property
@@ -70,6 +76,18 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
             f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
+
+    @property
+    def allowed_ws_origins(self) -> set[str]:
+        """Conjunto de origenes permitidos para el handshake WebSocket."""
+        defaults = {
+            "http://localhost",
+            "http://localhost:3000",
+            "https://localhost",
+            "https://localhost:3000",
+        }
+        configured = {o.strip() for o in self.WS_ALLOWED_ORIGINS.split(",") if o.strip()}
+        return defaults | configured
 
     @model_validator(mode="after")
     def _validate_production(self) -> "Settings":

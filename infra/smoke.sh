@@ -14,7 +14,7 @@
 set -euo pipefail
 
 BASE="${1:-http://localhost:3000}"
-ADMIN_EMAIL="${SMOKE_ADMIN_EMAIL:-admin@posbar.com}"
+ADMIN_EMAIL="${SMOKE_ADMIN_EMAIL:-admin@boliranalosbros.com}"
 ADMIN_PASSWORD="${SMOKE_ADMIN_PASSWORD:-admin12345}"
 COOKIE=$(mktemp)
 trap 'rm -f "$COOKIE"' EXIT

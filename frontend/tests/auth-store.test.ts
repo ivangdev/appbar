@@ -19,7 +19,7 @@ vi.mock("@/lib/api", () => ({
 const adminUser = {
   id: "u1",
   name: "Admin",
-  email: "admin@posbar.com",
+  email: "admin@boliranalosbros.com",
   role: "admin" as const,
   is_active: true,
 };
@@ -36,10 +36,10 @@ describe("useAuth store", () => {
     api.login.mockResolvedValue({ access_token: "t", token_type: "bearer" });
     api.me.mockResolvedValue(adminUser);
 
-    const ok = await useAuth.getState().login("admin@posbar.com", "x");
+    const ok = await useAuth.getState().login("admin@boliranalosbros.com", "x");
 
     expect(ok).toBe(true);
-    expect(useAuth.getState().user?.email).toBe("admin@posbar.com");
+    expect(useAuth.getState().user?.email).toBe("admin@boliranalosbros.com");
     expect(useAuth.getState().error).toBeNull();
   });
 
@@ -47,7 +47,7 @@ describe("useAuth store", () => {
     const { useAuth } = await import("@/stores/auth");
     api.login.mockRejectedValue(new Error("Credenciales invalidas"));
 
-    const ok = await useAuth.getState().login("admin@posbar.com", "mala");
+    const ok = await useAuth.getState().login("admin@boliranalosbros.com", "mala");
 
     expect(ok).toBe(false);
     expect(useAuth.getState().user).toBeNull();

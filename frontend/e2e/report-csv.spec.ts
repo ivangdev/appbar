@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("exportar corte del dia a CSV", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");

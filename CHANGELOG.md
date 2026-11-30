@@ -18,8 +18,25 @@ Rebrand a **Bolirana Los Bros** (el nombre real del negocio) sin tocar identific
   `POSTGRES_DB`, los eventos `posbar:*` ni los IDs de npm: cambiarlos rompería el
   despliegue y los backups existentes. Queda documentado como deuda en la auditoría.
 
+### Seguridad
+- Credenciales seed: admin pasa a `admin@boliranalosbros.com` con hash de password
+  intacto; mesero demo usa `mesero@ejemplo.com` (los meseros reales se crean
+  después con correos personales, sin marca). Actualizados `backend/app/core/config.py`,
+  `infra/.env.example`, `infra/docker-compose.yml`, `infra/smoke.sh`,
+  `infra/load_catalog.py`, README, E2E y tests unitarios.
+- WebSocket: validación del header `Origin` en `/ws/tables`; en producción se
+  rechaza handshake sin Origin y solo se aceptan mismo-origen o la lista blanca
+  `WS_ALLOWED_ORIGINS`. Configurable via variable de entorno.
+- WebSocket: cierre de las conexiones activas de un usuario al hacer logout
+  (`POST /v1/auth/logout`). El cliente recibe close `1008` y dispara
+  `posbar:unauthorized` para volver al login.
+
+### Tests
+- Nuevos tests TDD en `backend/tests/test_ws.py`: rechazo por Origin no
+  permitido, Origin configurado, Origin obligatorio en producción, logout cierra
+  WS del usuario y no afecta a otros usuarios.
+
 ### Pendiente en esta versión
-- F2: correo del admin de la marca + endurecimiento del WebSocket (Origin, cierre al logout).
 - F3: `docs/AUDIT.md`.
 
 ## [1.7.0] — 2026-11-29

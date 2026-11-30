@@ -55,7 +55,7 @@ Fuente de verdad: `specs/PDR.yaml` (v1.5). Spec REST: `specs/openapi.yaml` (v1.5
 - [x] `app/api/v1/auth.py` (`POST /token`, `POST /logout`, `GET /me`)
 - [x] `app/main.py` (FastAPI + router `/v1` + `/health`)
 - [x] Cookie HttpOnly (`SameSite=Lax`, `Max-Age=86400`, `Secure` por `COOKIE_SECURE`)
-- [x] Seed `app/db/seed.py` — admin@posbar.com / admin12345 · mesero@posbar.com / mesero12345
+- [x] Seed `app/db/seed.py` — admin@boliranalosbros.com / admin12345 · mesero@ejemplo.com / mesero12345
 - [x] Tests `tests/` (9 pasan): security + auth (login, cookie, `/me`, 401/403)
 - [x] `ruff` + `mypy --strict` OK
 

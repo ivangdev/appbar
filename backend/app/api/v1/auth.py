@@ -18,6 +18,7 @@ from app.core.constants import AUTH_RATE_LIMIT
 from app.core.db import get_db
 from app.core.rate_limit import limiter
 from app.core.security import ACCESS_COOKIE_NAME, create_access_token, verify_password
+from app.core.websocket import manager
 from app.models.user import User
 from app.schemas.auth import Token, UserLogin
 from app.schemas.user import UserRead
@@ -60,8 +61,9 @@ def login(request: Request, payload: UserLogin, response: Response, db: DbSessio
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response) -> None:
-    """Borra la cookie de sesion."""
+def logout(response: Response, user: CurrentUser) -> None:
+    """Borra la cookie de sesion y cierra las conexiones WS del usuario."""
+    manager.close_user_connections(str(user.id))
     response.delete_cookie(ACCESS_COOKIE_NAME, path="/")
 
 

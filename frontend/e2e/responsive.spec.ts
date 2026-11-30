@@ -7,7 +7,7 @@ test("navegacion movil usa menu drawer", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "solo proyecto movil");
 
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("**/tables");
@@ -40,7 +40,7 @@ test("admin productos permite scroll horizontal en tabla", async ({
   test.skip(testInfo.project.name !== "mobile", "solo proyecto movil");
 
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("**/tables");
@@ -72,7 +72,7 @@ test("orden en mesa tiene botones de cantidad clickeables sin force", async ({
   const productName = `Prod ${runId}`;
 
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("**/tables");

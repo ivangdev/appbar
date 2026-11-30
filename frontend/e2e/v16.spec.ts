@@ -68,7 +68,7 @@ async function createPayableOrder(page: Page, productId: string) {
 test("pagar archiva la mesa y permite crear otra con el mismo numero", async ({
   page,
 }) => {
-  await login(page, "admin@posbar.com", "admin12345");
+  await login(page, "admin@boliranalosbros.com", "admin12345");
   const product = await createTestProduct(page);
   const { table, order } = await createPayableOrder(page, product.id);
 
@@ -109,7 +109,7 @@ test("pagar archiva la mesa y permite crear otra con el mismo numero", async ({
 test("reintentar pago con la misma Idempotency-Key no duplica el cobro", async ({
   page,
 }) => {
-  await login(page, "admin@posbar.com", "admin12345");
+  await login(page, "admin@boliranalosbros.com", "admin12345");
   const product = await createTestProduct(page);
   const { order } = await createPayableOrder(page, product.id);
   const key = `e2e-${runId}-${Math.random().toString(36).slice(2, 8)}`;

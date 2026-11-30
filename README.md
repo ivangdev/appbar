@@ -29,8 +29,8 @@ Credenciales seed (dev):
 
 | Rol | Email | Password |
 |---|---|---|
-| Admin | `admin@posbar.com` | `admin12345` |
-| Mesero | `mesero@posbar.com` | `mesero12345` |
+| Admin | `admin@boliranalosbros.com` | `admin12345` |
+| Mesero | `mesero@ejemplo.com` | `mesero12345` |
 
 > En producción cambia `INITIAL_ADMIN_PASSWORD`, `JWT_SECRET` y
 > `POSTGRES_PASSWORD`, y pon `SEED_DEMO_USERS=False`. Ver

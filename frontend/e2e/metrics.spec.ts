@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("pestaña de metricas carga KPIs y graficas", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");
@@ -25,7 +25,7 @@ test("metricas muestra estado vacio cuando no hay ventas", async ({
   page,
 }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");
@@ -45,7 +45,7 @@ test("metricas muestra estado vacio cuando no hay ventas", async ({
 
 test("mesero no ve margenes en metricas", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("mesero@posbar.com");
+  await page.getByLabel("Email").fill("mesero@ejemplo.com");
   await page.getByLabel("Contraseña").fill("mesero12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");

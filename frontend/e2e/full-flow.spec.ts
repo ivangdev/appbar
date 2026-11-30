@@ -27,7 +27,7 @@ const productName = `Hamburguesa ${runId}`;
 test("flujo completo: catalogo, orden, pago y corte", async ({ page }) => {
   // --- Login (admin) ---
   await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
   await page.getByLabel("Contraseña").fill("admin12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");
@@ -89,7 +89,7 @@ test("flujo completo: catalogo, orden, pago y corte", async ({ page }) => {
 
 test("login mesero y ver dashboard", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill("mesero@posbar.com");
+  await page.getByLabel("Email").fill("mesero@ejemplo.com");
   await page.getByLabel("Contraseña").fill("mesero12345");
   await page.getByRole("button", { name: /ingresar/i }).click();
   await page.waitForURL("/tables");
@@ -107,7 +107,7 @@ test("dos sesiones ven el cambio de mesa en vivo (WebSocket)", async ({
 
   try {
     await admin.goto("/login");
-    await admin.getByLabel("Email").fill("admin@posbar.com");
+    await admin.getByLabel("Email").fill("admin@boliranalosbros.com");
     await admin.getByLabel("Contraseña").fill("admin12345");
     await admin.getByRole("button", { name: /ingresar/i }).click();
     await admin.waitForURL("/tables");
@@ -115,7 +115,7 @@ test("dos sesiones ven el cambio de mesa en vivo (WebSocket)", async ({
     const tableNumber = await freeTableNumber(admin);
 
     await waiter.goto("/login");
-    await waiter.getByLabel("Email").fill("mesero@posbar.com");
+    await waiter.getByLabel("Email").fill("mesero@ejemplo.com");
     await waiter.getByLabel("Contraseña").fill("mesero12345");
     await waiter.getByRole("button", { name: /ingresar/i }).click();
     await waiter.waitForURL("/tables");

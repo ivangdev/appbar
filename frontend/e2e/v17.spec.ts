@@ -5,8 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 const runId = Date.now().toString(36);
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
-const WAITER = { email: "mesero@posbar.com", password: "mesero12345" };
-const ADMIN = { email: "admin@posbar.com", password: "admin12345" };
+const WAITER = { email: "mesero@ejemplo.com", password: "mesero12345" };
+const ADMIN = { email: "admin@boliranalosbros.com", password: "admin12345" };
 
 type Table = {
   id: string;
