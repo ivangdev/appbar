@@ -29,8 +29,15 @@ Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca
 - Verificado en producción: 1 admin activo, catálogo 26 productos, OpenAPI 1.7.3,
   login 200, marca visible y WS mismo-origen 101 / origen ajeno 403.
 
+### R3 — Servicio de túnel renombrado
+- `cloudflared-posbar.service` → `cloudflared-blb.service` (Description:
+  *Cloudflare Quick Tunnel para Bolirana Los Bros*), mismo `ExecStart`.
+- Servicio viejo parado y deshabilitado; nuevo activo y habilitado.
+- La URL del Quick Tunnel cambió a
+  `https://told-star-gardening-smilies.trycloudflare.com` (verificada: login 200
+  y marca visible). La anterior quedó fuera de servicio (530).
+
 ### Pendiente en esta versión
-- R3: renombrar servicio `cloudflared-blb.service` y publicar la nueva URL.
 - R4: P2.4 (targets 44 px + axe) y verificación final. P2.5 queda documentado;
   P2.6 se difiere hasta que existan roles de invitado.
 
