@@ -143,7 +143,8 @@ Ejemplo visual:
 | Fase | Qué incluye |
 |---|---|
 | **v1.0 MVP** | Login, mesas, órdenes, abonos parciales, corte del día |
-| **v1.5 (actual)** | Inventario simple: stock por producto, mínimo y alertas |
+| **v1.5** | Inventario simple: stock por producto, mínimo y alertas |
+| **v1.6 (actual)** | Hardening (errores claros, pagos sin doble cobro), mesas archivadas, interfaz 100 % en español y métricas con gráficas |
 | **F1 (futuro)** | Recetas / control de inventario avanzado |
 | **F2 (futuro)** | Pantalla de cocina / preparación |
 | **F3 (futuro)** | Propinas, anulaciones con permiso |
@@ -162,6 +163,14 @@ Ejemplo visual:
 - Login para admin y meseros, con reset de contraseña por admin.
 - Control de stock simple (opcional): descuento al cobrar, devolución al anular y
   alerta de stock bajo para el admin.
+- Mesas archivadas: al pagar, la mesa desaparece del tablero y su número puede
+  reutilizarse; el historial de consumo se conserva para auditoría.
+- Métricas de ventas dentro de "Reportes": gráficas por día, categoría, producto
+  y mesa, con alternativa en tabla. Los márgenes solo los ve el admin y solo
+  cuando existan costos reales cargados.
+- Protección contra doble cobro: reenviar un pago con la misma clave no genera
+  un segundo cargo.
+- Interfaz completamente en español.
 
 ### No incluye (ahora)
 - Impuestos (IVA).
@@ -180,8 +189,8 @@ Ejemplo visual:
 | `docs/DEPLOY.md` | Despliegue, backups y checklist de producción |
 | `docs/OPERACION.md` | Runbook diario para el personal del bar |
 | `docs/ACEPTACION.md` | Checklist de pruebas para firma del cliente |
-| `specs/PDR.yaml` | Especificación técnica maestra (v1.5) |
-| `specs/openapi.yaml` | Spec API REST (v1.5.0) |
+| `specs/PDR.yaml` | Especificación técnica maestra (v1.6) |
+| `specs/openapi.yaml` | Spec API REST (v1.6.0) |
 | `AGENTS.md` | Convenciones del repo |
 
 ---

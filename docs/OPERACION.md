@@ -1,4 +1,4 @@
-# Operación diaria — POS Bar v1.5.1
+# Operación diaria — POS Bar v1.6
 
 Guía rápida para el personal del bar. Para instalación y mantenedor, ver
 [`DEPLOY.md`](./DEPLOY.md). Para la aceptación formal, ver
@@ -21,13 +21,27 @@ Guía rápida para el personal del bar. Para instalación y mantenedor, ver
 3. Selecciona productos y cantidades; agrega notas si hace falta.
 4. **Cerrar orden** cuando el cliente ya no pida más. La mesa sigue ocupada.
 5. **Pagar total** o usa **Abonar** para cobrar por ítems/cantidades (pokers).
-6. Cuando el saldo llega a 0, la orden queda `paid` y la mesa se libera sola.
+6. Cuando el saldo llega a 0, la orden queda `paid` y la mesa **se archiva sola**
+   (pasa a "Archivadas" y desaparece del tablero de mesas activas).
 
 Si un pago se registró por error, usa **Anular pago**. La orden vuelve a
 `closed`/`partially_paid` y la mesa sigue ocupada. El registro queda en la
 auditoría con usuario y fecha.
 
-## 3. Inventario (v1.5)
+> Si reenvías un cobro por un problema de red, usa la misma **Idempotency-Key**
+> para no cobrar dos veces. El sistema devuelve el pago original.
+
+## 3. Mesas archivadas (v1.6)
+
+- Al pagar el total, la mesa se marca como archivada y su número queda libre.
+- En `/tables` (admin) puedes alternar entre **Activas** y **Archivadas**.
+- En **Admin → Mesas** hay las mismas pestañas; una mesa libre activa puede
+  cerrarse manualmente con **Cerrar**.
+- Para reabrir el mismo número, créalo de nuevo en **Admin → Mesas → Agregar**.
+  La mesa nueva es otra fila: no hereda consumos ni gastos del historial.
+  Las órdenes antiguas siguen consultables en **Historial** y en los cortes.
+
+## 4. Inventario (v1.5)
 
 - En **Admin → Productos**, cada producto tiene **Stock** y **Stock mínimo**.
   - Dejar **Stock vacío** = no se controla inventario para ese producto.
@@ -39,21 +53,31 @@ auditoría con usuario y fecha.
 - La pestaña **Admin → Inventario** lista los productos con `stock <= min_stock`.
   El badge **bajo** también aparece en la tabla de productos.
 
-## 4. Corte del día
+## 5. Reportes y métricas (v1.6)
 
-1. Entrar a `/report` (admin o mesero).
-2. Elegir la fecha (por defecto, hoy en `America/Bogota`).
-3. Solo cuentan las órdenes `paid` con `paid_at` dentro de ese día.
-4. **Exportar CSV** descarga `corte-YYYY-MM-DD.csv`, listo para Excel.
+En `/report` hay dos pestañas:
 
-## 5. Usuarios (admin)
+- **Corte**: el corte operativo de siempre (total, por mesa, por producto, CSV).
+- **Métricas**: rango de fechas, KPIs y gráficas de ventas por día, categoría,
+  producto y mesa. El botón **Ver tabla** muestra los datos en formato textual.
 
-- **Admin → Usuarios** → _Agregar_: nombre, email, password y rol `waiter`.
-- Para cambiar la clave de alguien: **Editar** → campo _Password_.
+Reglas de las Métricas:
+
+- Las ventas son netas de órdenes `paid` en el rango (`America/Bogota`).
+- El mesero ve solo ventas y unidades; **no ve costos ni márgenes**.
+- Los márgenes aparecen solo para admin **y solo si hay costos reales cargados**.
+  Como los precios del catálogo son de venta y `cost = 0`, hoy se muestran como
+  no disponibles en vez de un 100 % engañoso (ver §8).
+- Si no hay ventas en el rango, se muestra "Aún no hay ventas registradas".
+
+## 6. Usuarios (admin)
+
+- **Admin → Usuarios** → _Agregar_: nombre, email, contraseña y rol `waiter`.
+- Para cambiar la clave de alguien: **Editar** → campo _Contraseña_.
 - Desactivar a un mesero no borra su historial; sus pagos siguen auditados.
 - El admin no puede desactivarse ni quitarse el rol a sí mismo.
 
-## 6. Si algo falla
+## 7. Si algo falla
 
 | Síntoma                    | Acción                                                         |
 | -------------------------- | -------------------------------------------------------------- |
@@ -64,7 +88,7 @@ auditoría con usuario y fecha.
 | La mesa no se actualiza    | Recargar; si persiste, revisar WebSocket (`DEPLOY.md` §12).    |
 | Datos perdidos             | Restaurar el último backup (`DEPLOY.md` §9).                   |
 
-## 7. Actualizar precios del catálogo (admin)
+## 8. Costos y actualización del catálogo (admin)
 
 El catálogo real se carga o actualiza con `infra/load_catalog.py`. Es
 **idempotente**: reejecutarlo no duplica productos; si un precio cambió, lo
@@ -103,7 +127,12 @@ Para cambiar un precio, edita el diccionario `CATALOG` dentro de
 `infra/load_catalog.py` y vuelve a ejecutar. Para añadir control de stock
 inicial, completa las columnas `stock` y `min_stock` del diccionario.
 
-## 8. Cierre del día (checklist rápido)
+**Costos:** los valores de la lista entregada son precios de venta, no costos de
+compra. Por eso `cost = 0` y las Métricas no muestran márgenes. Cuando se
+consigan los costos reales, se cargan en la columna `cost` de `CATALOG` y se
+reejecuta el script; los márgenes aparecen automáticamente sin tocar el código.
+
+## 9. Cierre del día (checklist rápido)
 
 - [ ] Todas las mesas con consumo están cobradas (`paid`).
 - [ ] Corte revisado y CSV descargado.

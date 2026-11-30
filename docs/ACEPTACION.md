@@ -1,4 +1,4 @@
-# Checklist de aceptación — POS Bar v1.5.0
+# Checklist de aceptación — POS Bar v1.6
 
 Para firmar la entrega. Cada paso se ejecuta en el entorno final (VPS) con un
 usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
@@ -23,9 +23,10 @@ usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
 | 2.4 | Cerrar la orden | Estado `closed`, mesa sigue ocupada | |
 | 2.5 | Pagar 1 unidad de un ítem | `partially_paid`, mesa ocupada, "Pagado" parcial | |
 | 2.6 | Anular ese abono | Vuelve a `closed`, queda registro de quién y cuándo | |
-| 2.7 | Pagar total | Estado `paid`, mesa **Libre** | |
+| 2.7 | Pagar total | Estado **Pagada**, mesa desaparece del tablero (archivada) | |
 | 2.8 | Abrir otra sesión y ver la mesa cambiar sin recargar | Actualización en vivo por WebSocket | |
-| 2.9 | Cancelar una orden sin pagos | Mesa libre, estado `cancelled` | |
+| 2.9 | Cancelar una orden sin pagos | Mesa libre, estado **Cancelada** | |
+| 2.10 | Pagar con la misma `Idempotency-Key` dos veces | Un solo cobro, mismo comprobante | |
 
 ## 3. Administración
 
@@ -75,6 +76,37 @@ usuario admin y otro mesero. Marcar ✅ o ❌ y anotar observaciones.
 | 7.4 | Toggle de tema en móvil | Dentro del drawer; alterna claro/oscuro y persiste tras recargar | |
 | 7.5 | Orden abierta en móvil | Botones +/− y "Pagar total" miden ≥ 44 px y son clickeables sin `force` | |
 | 7.6 | Modo oscuro en todas las vistas | Fondo, cards, badges, inputs y tablas se ven con contraste adecuado | |
+
+## 8. Mesas archivadas (v1.6)
+
+| # | Prueba | Resultado esperado | ✅/❌ |
+|---|--------|--------------------|------|
+| 8.1 | Pagar total en una mesa | La mesa desaparece del tablero de activas | |
+| 8.2 | Admin → Mesas → Archivadas | La mesa aparece con badge **archivada** | |
+| 8.3 | Crear otra mesa con el mismo número | Se crea (201), es otra fila, no tiene orden ni gasto | |
+| 8.4 | Consultar el historial de la mesa original | Las órdenes y pagos siguen visibles y auditados | |
+| 8.5 | Mesa libre activa → **Cerrar** en Admin | Pasa a archivadas; su número queda libre | |
+
+## 9. Métricas en `/report` (v1.6)
+
+| # | Prueba | Resultado esperado | ✅/❌ |
+|---|--------|--------------------|------|
+| 9.1 | Admin entra a `/report` → pestaña **Métricas** | KPIs y gráficas cargan en el rango por defecto | |
+| 9.2 | Cambiar rango de fechas | Los KPIs y gráficas se actualizan | |
+| 9.3 | Rango sin ventas (ej. mes futuro) | "Aún no hay ventas registradas" (no ceros engañosos) | |
+| 9.4 | Botón **Ver tabla** | Muestra los mismos datos en tabla textual | |
+| 9.5 | Admin con `cost = 0` en el catálogo actual | No aparece margen falso del 100 % | |
+| 9.6 | Mesero entra a Métricas | Ve ventas y unidades; **no ve** costos ni márgenes | |
+| 9.7 | Modo oscuro y móvil | Gráficas y tablas legibles, sin scroll horizontal de página | |
+
+## 10. Idioma y accesibilidad (v1.6)
+
+| # | Prueba | Resultado esperado | ✅/❌ |
+|---|--------|--------------------|------|
+| 10.1 | Badges de estado en órdenes y mesas | Textos en español: Abierta, Cerrada, Pago parcial, Pagada, Cancelada, Libre, Ocupada | |
+| 10.2 | Login y Admin → Usuarios | Campo **Contraseña**, no "Password" | |
+| 10.3 | Menú móvil y diálogos | **Menú**, **Cerrar** | |
+| 10.4 | Navegación principal | **Mesas**, **Historial**, **Reportes**, **Admin** | |
 
 ## Firma
 

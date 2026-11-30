@@ -21,6 +21,28 @@ test("pestaña de metricas carga KPIs y graficas", async ({ page }) => {
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
 });
 
+test("metricas muestra estado vacio cuando no hay ventas", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("admin@posbar.com");
+  await page.getByLabel("Contraseña").fill("admin12345");
+  await page.getByRole("button", { name: /ingresar/i }).click();
+  await page.waitForURL("/tables");
+
+  await page.goto("/report");
+  await page.getByRole("button", { name: "Metricas" }).click();
+  // Rango futuro sin ventas: degrada a estado vacio, no a KPIs de margen falsos.
+  // Completar "Hasta" primero para no enviar un rango invertido mientras se
+  // actualiza "Desde" (TanStack Query refetch en cada cambio).
+  await page.getByLabel("Hasta").fill("2030-01-31");
+  await page.getByLabel("Desde").fill("2030-01-01");
+
+  await expect(
+    page.getByText("Aun no hay ventas registradas en este rango."),
+  ).toBeVisible();
+});
+
 test("mesero no ve margenes en metricas", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill("mesero@posbar.com");

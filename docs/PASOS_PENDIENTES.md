@@ -1,4 +1,4 @@
-# Pasos pendientes (manuales) — v1.5.1
+# Pasos pendientes (manuales) — v1.6
 
 Este documento es la **checklist para ejecutar ahora, paso a paso**. Marca ✅ a
 medida que avances. Todo lo que está aquí requiere acceso al VPS o credenciales
@@ -30,28 +30,31 @@ git status
 
 ---
 
-## Paso 2 — Traer la versión v1.5.1 (Fases 4 y UX/UI)
+## Paso 2 — Traer la versión v1.6
 
-- [ ] Traer los commits de inventario, cierre y UX/UI.
+- [ ] **Hacer backup antes de tocar producción** (regla obligatoria).
+- [ ] Traer los commits de hardening, mesas archivadas, métricas y docs.
 
 ```bash
-git pull origin main
-git log --oneline -10
+cd ~/app-bar/infra && ./backup.sh
+cd ~/app-bar && git pull origin main
+git log --oneline -12
 ```
 
 Debes ver, entre otros:
 
 ```
+<hash> docs: cierre v1.6 — operación, aceptación y pasos pendientes
+5eddb4e feat: F5 UI español, mesas archivadas y métricas en /report
+<hash> feat: F4 analítica backend ...
+<hash> feat: F3 mesas archivadas ...
+<hash> feat: F2 hardening backend ...
+<hash> feat: F1 spec y contrato v1.6 ...
 6237f68 feat(ui): migracion completa a tokens semanticos y modo oscuro (U5)
-b1e3f98 feat(ui): responsive nav, tablas scrollables y tap targets 44px (U4)
-fb34070 feat(ui): toggle de tema claro/oscuro con persistencia (U3)
-48ef329 feat(ui): tokens dark-mode, anti-FOUC y store de tema (U2)
-4231fb6 docs: corrige conteo de tests backend a 89
-c9e1d4b docs: cierre v1.5.0 — deploy, operación y aceptación
-21ad1e1 docs: changelog v1.5.0 inventario simple
-56ae5ea feat(frontend): admin de stock y reporte de productos bajos
-6531ca9 feat(backend): stock por producto, descuento al cobrar y alertas low-stock
 ```
+
+> El catálogo real (26 productos / 3 categorías) **ya está cargado** en
+> producción; no hace falta recargarlo salvo que cambien precios o lleguen costos.
 
 ---
 
@@ -109,14 +112,14 @@ curl -fsS http://localhost/health/ready          # {"status":"ready"} (vía Cadd
 curl -fsS http://localhost/login > /dev/null && echo "frontend OK"
 ```
 
-- [ ] Confirmar que la migración v1.5 quedó aplicada.
+- [ ] Confirmar que la migración v1.6 quedó aplicada.
 
 ```bash
 docker compose exec backend alembic current
-# debe mostrar: 35e543c91680 (head)
+# debe mostrar: f838242d6314 (head)
 ```
 
-> Si sale `Can't locate revision identified by '35e543c91680'`, es que la imagen
+> Si sale `Can't locate revision identified by 'f838242d6314'`, es que la imagen
 > del backend es antigua: repetir el `up -d --build` del paso 4.
 
 ---
@@ -159,30 +162,34 @@ Detalle en `docs/OPERACION.md` §5.
 
 ---
 
-## Paso 7 — Smoke autenticado (inventario incluido)
+## Paso 7 — Smoke autenticado (v1.6)
 
 Ejecutar con el **admin real** y verificar:
 
-- [ ] Login y `/health/ready` en verde.
+- [ ] Login y `/health/ready` en verde; textos en español (`Contraseña`, `Menú`).
 - [ ] Admin → Productos: crear producto con `Stock = 5` y `Stock mínimo = 2`.
 - [ ] Mesero: abrir mesa, agregar 2 unidades, pagar total.
+- [ ] La mesa pagada desaparece del tablero y aparece en **Archivadas**.
+- [ ] Admin → Mesas: crear otra con el mismo número; no tiene orden ni gasto.
 - [ ] Admin → Productos: el stock debe bajar de **5 a 3**.
 - [ ] Mesero: anular ese pago; el stock debe volver a **5**.
 - [ ] Producto con stock 1: intentar cobrar 2 → error **409 "Stock insuficiente"** y stock sigue en 1.
 - [ ] Bajar stock a 1 con mínimo 2 → badge **bajo** y aparece en **Admin → Inventario**.
-- [ ] `/report`: total correcto y **Exportar CSV** descarga el archivo.
+- [ ] `/report` → pestaña **Corte**: total correcto y **Exportar CSV** descarga el archivo.
+- [ ] `/report` → pestaña **Métricas**: KPIs y gráficas; en rango sin ventas, estado vacío.
+- [ ] Con mesero: Métricas no muestra costos ni márgenes.
 - [ ] Segunda sesión: la mesa cambia en vivo por WebSocket.
 
 > Este smoke es el pendiente que necesita password real. Los casos exactos están
-> en `docs/ACEPTACION.md` §5. Opcionalmente verificar también el toggle de tema
-> y la navegación móvil (`ACEPTACION.md` §7).
+> en `docs/ACEPTACION.md` §§5, 8, 9 y 10. Opcionalmente verificar el toggle de
+> tema y la navegación móvil (`ACEPTACION.md` §7).
 
 ---
 
 ## Paso 8 — Aceptación formal del cliente
 
 - [ ] Abrir `docs/ACEPTACION.md`.
-- [ ] Ejecutar admin y mesero **todas** las secciones (1 a 6).
+- [ ] Ejecutar admin y mesero **todas** las secciones (1 a 10).
 - [ ] Marcar ✅/❌ y anotar observaciones.
 - [ ] Firmar la tabla final con fecha (Cliente + Desarrollo).
 
@@ -211,7 +218,7 @@ cd ~/app-bar/infra
 ## Paso 10 — Cierre
 
 - [ ] Revisar `docs/DEPLOY.md` §11 (checklist de producción) completo.
-- [ ] Revisar `docs/OPERACION.md` §7 (cierre del día) con el personal.
+- [ ] Revisar `docs/OPERACION.md` §9 (cierre del día) y §5 (métricas) con el personal.
 - [ ] Confirmar que no hay puertos 5432/8000/3000 expuestos en la WAN.
 - [ ] Logs sin 5xx ni errores de WebSocket:
 
@@ -229,10 +236,12 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=200
 |---|---|
 | Backend no arranca por migración | Paso 4 (rebuild) y `DEPLOY.md` §5 |
 | No carga la URL pública | Paso 5 y `DEPLOY.md` §3.1 |
-| Error `Stock insuficiente` | `OPERACION.md` §3 / `ACEPTACION.md` §5 |
-| Login 401/429 | `OPERACION.md` §6 |
+| Error `Stock insuficiente` | `OPERACION.md` §4 / `ACEPTACION.md` §5 |
+| Login 401/429 | `OPERACION.md` §7 |
+| Mesa no aparece al pagar | `OPERACION.md` §3 / `ACEPTACION.md` §8 |
+| Métricas sin márgenes | `OPERACION.md` §8 (costos) / `ACEPTACION.md` §9 |
 | Pérdida de datos | `DEPLOY.md` §9 (restore) |
 
 ---
 
-**Estado:** repo en v1.5.1 verificado; queda únicamente esta ejecución manual.
+**Estado:** repo en v1.6 verificado; queda únicamente esta ejecución manual en el VPS.

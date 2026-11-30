@@ -2,6 +2,42 @@
 
 Todas las versiones relevantes del POS Bar. Formato basado en *Keep a Changelog*.
 
+## [1.6.0] — 2026-11-29
+
+Hardening de arquitectura, mesas archivadas, UI en español y métricas en `/report`.
+
+### Agregado
+- **Errores estables**: todas las respuestas de error llevan `{"code", "detail"}`;
+  sin SQL ni stack traces. Códigos: `validation_error`, `not_found`, `conflict`,
+  `rate_limited`, etc.
+- **Constraints de BD** para nombres de categoría y SKUs de producto únicos, y
+  número de mesa único solo entre mesas activas (índice parcial).
+- **Idempotencia de pagos**: header opcional `Idempotency-Key` en el cobro;
+  reenviar la misma clave devuelve la misma respuesta sin duplicar el cargo.
+- **Capas de servicios** `catalog.py` y `tables.py` ( Patrón ya usado en
+  `orders.py`).
+- **Mesas archivadas**: `tables.is_active`; pagar el total archiva la mesa y
+  libera el número para crear otra sin gasto asociado. El historial queda intacto.
+  `GET /tables?include_inactive=true` (admin) y `POST /tables/{id}/archive`.
+- **Métricas en `/report`** (pestaña "Métricas", sin ruta nueva): KPIs de ventas
+  netas, órdenes pagadas, ticket promedio y unidades; gráficas de ventas por día,
+  categoría, producto y mesa; toggle "Ver tabla" y estado vacío.
+- **Márgenes por rol**: costos y márgenes solo para admin y solo cuando hay
+  costos reales cargados. Con `cost = 0` se muestran como no disponibles.
+- **UI 100 % en español**: estados (`Abierta`, `Pagada`, `Libre`, `Ocupada`...),
+  `Contraseña`, `Menú`, `Cerrar`, `Reportes`.
+- Catálogo real cargado de forma idempotente (`infra/load_catalog.py`): 26
+  productos y 3 categorías.
+
+### Cambiado
+- `specs/PDR.yaml` y `specs/openapi.yaml` a v1.6; tipos TS regenerados.
+- Respuestas de pago, mesas y reportes derivadas del contrato.
+
+### Verificado
+- 104 tests backend, 29 tests frontend, 25 E2E (escritorio + móvil), 3 skipped.
+- `ruff`, `ruff format`, `mypy --strict`, `eslint`, `next build`, `gen:types`.
+- Migración `f838242d6314` aplicada; catálogo verificado por API.
+
 ## [1.5.1] — 2026-11-29
 
 UX/UI: responsive, modo oscuro y tokens semánticos.

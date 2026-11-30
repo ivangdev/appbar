@@ -257,27 +257,27 @@ cd infra && docker compose -f docker-compose.yml -f docker-compose.prod.yml \
 `NEXT_PUBLIC_API_URL` es un *build arg*: si cambia, hay que recrear la imagen
 de frontend (`--build`).
 
-#### Actualización a v1.5.0 (inventario simple, Fase 4)
+#### Actualización a v1.6 (hardening, mesas archivadas y métricas)
 
-La migración `35e543c91680` (columnas `products.stock` y `products.min_stock`)
+La migración `f838242d6314` (`tables.is_active`, constraints e idempotencia)
 se aplica automáticamente al arrancar el backend (`alembic upgrade head`).
-No hay que hacer nada manual en la BD.
+No hay que hacer nada manual en la BD. **Hacer backup antes de desplegar.**
 
 Procedimiento recomendado, con verificación:
 
 ```bash
-cd ~/app-bar
-git pull origin main                      # trae los commits de la Fase 4
+cd ~/app-bar/infra && ./backup.sh
+cd ~/app-bar && git pull origin main
 
 cd infra
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-  --profile proxy up -d --build           # reconstruye backend y frontend
+  --profile proxy up -d --build
 
 # Esperar a que ambos estén healthy
 docker compose -f docker-compose.yml -f docker-compose.prod.yml ps
 
 # Confirmar que la migración quedó aplicada
-docker compose exec backend alembic current   # debe mostrar 35e543c91680 (head)
+docker compose exec backend alembic current   # debe mostrar f838242d6314 (head)
 
 # Verificar la URL pública (Quick Tunnel vigente)
 URL=$(journalctl --user -u cloudflared-posbar.service --no-pager -n 80 \
@@ -288,6 +288,13 @@ curl -fsS "$URL/health/ready"                # {"status":"ready"}
 Si el Quick Tunnel se reinició y cambió de URL, vuelve a leerla con el último
 comando y compártela con el cliente. La URL estable definitiva llegará con el
 túnel nombrado (§3.2).
+
+#### Actualización a v1.5.0 (inventario simple, Fase 4)
+
+La migración `35e543c91680` (columnas `products.stock` y `products.min_stock`)
+se aplica automáticamente al arrancar el backend (`alembic upgrade head`).
+No hay que hacer nada manual en la BD. El procedimiento es el mismo que el de
+v1.6, con la salvedad del revision de `alembic current`.
 
 ## 6. Desarrollo local
 
@@ -374,8 +381,11 @@ Recomendaciones:
 - [ ] Backup automático configurado + restore probado
 - [ ] Logs sin errores 5xx en el smoke test (`docs/ACEPTACION.md`)
 - [ ] Usuarios reales creados y usuarios demo desactivados
-- [ ] Migración v1.5 aplicada (`alembic current` = `35e543c91680`)
+- [ ] Migración v1.6 aplicada (`alembic current` = `f838242d6314`)
 - [ ] Pestaña "Inventario" visible para el admin con alertas de stock bajo
+- [ ] Pestañas "Corte" y "Métricas" visibles en `/report`
+- [ ] Mesas archivadas visibles en Admin → Mesas → Archivadas
+- [ ] UI en español (badges, `Contraseña`, `Menú`, `Cerrar`)
 
 ## 12. Troubleshooting
 
