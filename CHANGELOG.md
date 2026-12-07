@@ -41,6 +41,19 @@ Mantenimiento: cambio de contraseña propio y logo de la marca.
   posterior elimina un constraint con el nombre literal previo) y no se deben
   reescribir migraciones aplicadas; queda como mejora futura documentada.
 
+### Playwright / CI
+- `e2e/auth.setup.ts` + proyecto `setup`: inicia sesión una vez por rol
+  (admin/mesero) y guarda `storageState`; los specs admin-only lo reutilizan
+  (`test.use`) en vez de repetir el login (métricas usa el estado de mesero en su
+  propio `describe`). `e2e/.auth/` queda en `.gitignore`.
+- El test de WebSocket ya no usa `waitForTimeout(500)`: espera a que el socket
+  abra (`addInitScript` + `waitForFunction`). Repetido 3× por proyecto sin flakes
+  y más rápido (1.1 s vs 2.2 s).
+- `playwright.config.ts`: `retries: CI ? 2 : 0` y reporte HTML en CI.
+- CI: sube `playwright-report`/`test-results` como artifact siempre.
+- Nuevo workflow programado `flaky.yml` (lunes 06:00 UTC) que corre
+  `--fail-on-flaky-tests`: un test que solo pasa al reintentar rompe el job.
+
 ## [1.7.3] — 2026-11-30 (en progreso)
 
 Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca).

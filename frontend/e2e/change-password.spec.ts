@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ storageState: "e2e/.auth/admin.json" });
+
 /**
  * Cambio de contraseña desde la UI.
  * No modifica la password del admin: solo comprueba el flujo de validación
@@ -18,11 +20,13 @@ test("cambiar contraseña: dialogo accesible y valida la password actual", async
   await expect(page.getByRole("dialog")).toBeVisible();
 
   await page.getByLabel("Contraseña actual").fill("incorrecta123");
-  await page.getByLabel("Nueva contraseña", { exact: true }).fill("nuevaClave123");
+  await page
+    .getByLabel("Nueva contraseña", { exact: true })
+    .fill("nuevaClave123");
   await page.getByLabel("Confirmar nueva contraseña").fill("nuevaClave123");
   await page.getByRole("button", { name: "Guardar" }).click();
 
-  await expect(
-    page.getByRole("dialog").getByRole("alert"),
-  ).toContainText(/incorrecta/i);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    /incorrecta/i,
+  );
 });

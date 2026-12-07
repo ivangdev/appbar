@@ -1,12 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("pestaña de metricas carga KPIs y graficas", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
-  await page.getByLabel("Contraseña").fill("admin12345");
-  await page.getByRole("button", { name: /ingresar/i }).click();
-  await page.waitForURL("/tables");
+test.use({ storageState: "e2e/.auth/admin.json" });
 
+test("pestaña de metricas carga KPIs y graficas", async ({ page }) => {
   await page.goto("/report");
   await page.getByRole("button", { name: "Metricas" }).click();
 
@@ -21,15 +17,7 @@ test("pestaña de metricas carga KPIs y graficas", async ({ page }) => {
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
 });
 
-test("metricas muestra estado vacio cuando no hay ventas", async ({
-  page,
-}) => {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
-  await page.getByLabel("Contraseña").fill("admin12345");
-  await page.getByRole("button", { name: /ingresar/i }).click();
-  await page.waitForURL("/tables");
-
+test("metricas muestra estado vacio cuando no hay ventas", async ({ page }) => {
   await page.goto("/report");
   await page.getByRole("button", { name: "Metricas" }).click();
   // Rango futuro sin ventas: degrada a estado vacio, no a KPIs de margen falsos.
@@ -43,17 +31,15 @@ test("metricas muestra estado vacio cuando no hay ventas", async ({
   ).toBeVisible();
 });
 
-test("mesero no ve margenes en metricas", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("mesero@ejemplo.com");
-  await page.getByLabel("Contraseña").fill("mesero12345");
-  await page.getByRole("button", { name: /ingresar/i }).click();
-  await page.waitForURL("/tables");
+test.describe("como mesero", () => {
+  test.use({ storageState: "e2e/.auth/waiter.json" });
 
-  await page.goto("/report");
-  await page.getByRole("button", { name: "Metricas" }).click();
+  test("mesero no ve margenes en metricas", async ({ page }) => {
+    await page.goto("/report");
+    await page.getByRole("button", { name: "Metricas" }).click();
 
-  await expect(page.getByText("Metricas de ventas")).toBeVisible();
-  await expect(page.getByText("Margen bruto")).not.toBeVisible();
-  await expect(page.getByText("% margen")).not.toBeVisible();
+    await expect(page.getByText("Metricas de ventas")).toBeVisible();
+    await expect(page.getByText("Margen bruto")).not.toBeVisible();
+    await expect(page.getByText("% margen")).not.toBeVisible();
+  });
 });

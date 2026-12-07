@@ -10,8 +10,10 @@ export default defineConfig({
   // en serie para que no compitan por el mismo numero.
   fullyParallel: false,
   workers: 1,
-  retries: 0,
-  reporter: "list",
+  // Reintentos solo en CI para tolerar flakiness de infraestructura; los flakes
+  // se vigilan aparte con el workflow programado (--fail-on-flaky-tests).
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
@@ -19,7 +21,17 @@ export default defineConfig({
   // El POS se usa en tabletas/celulares: ademas del escritorio se valida un
   // viewport movil (el tablero de mesas es la vista mas sensible).
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 5"] } },
+    // Guarda una sesion por rol (admin/mesero) para reutilizarla en los tests.
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 5"] },
+      dependencies: ["setup"],
+    },
   ],
 });

@@ -42,5 +42,6 @@ Thumbs.db
 # Next.js test/build artifacts
 frontend/test-results/
 frontend/playwright-report/
+frontend/e2e/.auth/
 frontend/tsconfig.tsbuildinfo
 frontend/coverage/

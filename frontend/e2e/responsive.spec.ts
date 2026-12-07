@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ storageState: "e2e/.auth/admin.json" });
+
 // Responsive: el Nav colapsa en movil y las pantallas clave no generan
 // scroll horizontal ni requieren force click.
 
