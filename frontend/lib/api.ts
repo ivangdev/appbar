@@ -29,10 +29,13 @@ http.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     const url = error.config?.url ?? "";
-    const isLogin = url.includes("/auth/token");
+    // Un 401 de estas rutas significa "credenciales incorrectas", no sesión
+    // expirada: no deben disparar el cierre de sesión global.
+    const isAuthAction =
+      url.includes("/auth/token") || url.includes("/auth/change-password");
     if (
       error.response?.status === 401 &&
-      !isLogin &&
+      !isAuthAction &&
       typeof window !== "undefined" &&
       window.location.pathname !== "/login"
     ) {
@@ -59,6 +62,8 @@ export const authApi = {
       .post<TokenResponse>("/auth/token", { email, password })
       .then((r) => r.data),
   logout: () => http.post("/auth/logout").then(() => undefined),
+  changePassword: (body: { current_password: string; new_password: string }) =>
+    http.post("/auth/change-password", body).then(() => undefined),
   me: () => http.get<User>("/auth/me").then((r) => r.data),
 };
 

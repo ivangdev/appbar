@@ -6,7 +6,7 @@
 
 meta:
   name: "Bolirana Los Bros"
-  version: "1.7.3"
+  version: "1.7.4"
   stack:
     frontend: "Next.js 16.4 (App Router, Turbopack, React 19.3)"
     backend: "FastAPI 0.115+ (Python 3.12, Pydantic v2)"
@@ -308,6 +308,12 @@ api_rest:
       path: /auth/logout
       scope: auth
       response: 204
+    - method: POST
+      path: /auth/change-password
+      scope: auth
+      body: "{current_password, new_password}"
+      response: 204
+      rule: "Valida la password actual (401 si no coincide). Nueva password minimo 8 caracteres (422 si es invalida)."
     - method: GET
       path: /auth/me
       scope: auth

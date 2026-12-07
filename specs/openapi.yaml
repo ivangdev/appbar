@@ -20,7 +20,7 @@ info:
     Pagos: POST /orders/{id}/pay acepta header Idempotency-Key para evitar cobros duplicados.
     Errores: {"code": "<codigo estable>", "detail": "<mensaje>"}.
     WebSocket: autenticado por cookie HttpOnly access_token (jamas token en la URL).
-  version: "1.7.3"
+  version: "1.7.4"
 
 servers:
   - url: https://bar.local/v1    # cambia por tu dominio DuckDNS / real
@@ -64,6 +64,13 @@ components:
       properties:
         email: { type: string, format: email, example: mesero@ejemplo.com }
         password: { type: string, format: password, minLength: 8 }
+
+    ChangePassword:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password: { type: string, format: password }
+        new_password: { type: string, format: password, minLength: 8 }
 
     UserRead:
       type: object
@@ -470,6 +477,27 @@ paths:
       security: []
       responses:
         "204": { description: "Cookie borrada" }
+
+  /auth/change-password:
+    post:
+      summary: Cambiar la password del usuario autenticado
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePassword"
+      responses:
+        "204": { description: "Password actualizada" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "422":
+          description: "Password actual incorrecta o nueva password invalida"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /auth/me:
     get:

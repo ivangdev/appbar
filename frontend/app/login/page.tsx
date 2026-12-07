@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -31,7 +32,16 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Bolirana Los Bros — Ingreso</CardTitle>
+          <Image
+            src="/logo.svg"
+            alt="Bolirana Los Bros"
+            width={240}
+            height={193}
+            priority
+            unoptimized
+            className="mx-auto mb-2 h-auto w-full max-w-60"
+          />
+          <CardTitle className="text-xl text-center">Ingreso</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
