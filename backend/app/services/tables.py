@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import DomainError
 from app.core.websocket import broadcast_event
 from app.models.enums import OrderStatus
+from app.models.order import Order
 from app.models.table import Table
 from app.schemas.table import TableCreate, TableUpdate
 
@@ -25,6 +26,11 @@ def list_tables(db: Session, *, include_inactive: bool = False) -> list[Table]:
     if not include_inactive:
         stmt = stmt.where(Table.is_active.is_(True))
     return list(db.scalars(stmt).all())
+
+
+def has_orders(db: Session, table_id: uuid.UUID) -> bool:
+    """True si la mesa tiene alguna orden (impiden el borrado fisico)."""
+    return db.scalar(select(Order.id).where(Order.table_id == table_id).limit(1)) is not None
 
 
 def create_table(db: Session, payload: TableCreate) -> Table:

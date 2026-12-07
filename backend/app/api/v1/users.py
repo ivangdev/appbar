@@ -12,7 +12,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_role
@@ -21,28 +21,12 @@ from app.core.security import hash_password
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.user import UserCreate, UserRead, UserUpdate
+from app.services.users import count_active_admins, get_by_email
 
 router = APIRouter(prefix="/users", tags=["users"])
 
 AdminUser = Annotated[User, Depends(require_role(UserRole.ADMIN))]
 DbSession = Annotated[Session, Depends(get_db)]
-
-
-def _find_by_email(db: Session, email: str, exclude_id: uuid.UUID | None = None) -> User | None:
-    stmt = select(User).where(func.lower(User.email) == email.lower())
-    if exclude_id is not None:
-        stmt = stmt.where(User.id != exclude_id)
-    return db.scalar(stmt)
-
-
-def _active_admin_count(db: Session) -> int:
-    """Cantidad de admins activos (para no dejar el sistema sin admin)."""
-    total = db.scalar(
-        select(func.count())
-        .select_from(User)
-        .where(User.role == UserRole.ADMIN.value, User.is_active.is_(True))
-    )
-    return int(total or 0)
 
 
 @router.get("", response_model=list[UserRead])
@@ -54,7 +38,7 @@ def list_users(_user: AdminUser, db: DbSession) -> list[User]:
 @router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def create_user(payload: UserCreate, db: DbSession, _user: AdminUser) -> User:
     """Crea un usuario (admin). 409 si el email ya existe."""
-    if _find_by_email(db, payload.email) is not None:
+    if get_by_email(db, payload.email) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "El email ya esta registrado")
 
     user = User(
@@ -101,14 +85,14 @@ def update_user(
             or payload.is_active is False
         )
     )
-    if removes_admin and _active_admin_count(db) <= 1:
+    if removes_admin and count_active_admins(db) <= 1:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Debe existir al menos un admin activo",
         )
 
     if payload.email is not None:
-        if _find_by_email(db, payload.email, exclude_id=id) is not None:
+        if get_by_email(db, payload.email, exclude_id=id) is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, "El email ya esta registrado")
         user.email = payload.email.lower()
 
@@ -136,7 +120,7 @@ def deactivate_user(id: uuid.UUID, db: DbSession, user: AdminUser) -> None:  # n
     if target is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Usuario no encontrado")
 
-    if target.role == UserRole.ADMIN.value and target.is_active and _active_admin_count(db) <= 1:
+    if target.role == UserRole.ADMIN.value and target.is_active and count_active_admins(db) <= 1:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Debe existir al menos un admin activo",

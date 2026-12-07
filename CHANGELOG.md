@@ -30,6 +30,17 @@ Mantenimiento: cambio de contraseña propio y logo de la marca.
   formularios, tabs, auth); el fetching va por React Query en paralelo, sin
   waterfalls que corregir.
 
+### Backend
+- Nuevo `app/services/users.py` con `get_by_email` (case-insensitive, opcional
+  `exclude_id`) y `count_active_admins`; los usan el router de usuarios y el
+  login. Se eliminan los helpers duplicados del router.
+- `app/services/tables.py`: `has_orders(db, table_id)` encapsula la consulta que
+  impide borrar una mesa con órdenes; el router DELETE la usa.
+- Convención de nombres de constraints (`naming_convention` en `Base.metadata`):
+  **no se aplicó**. Rompe la reproducción de migraciones antiguas (una migración
+  posterior elimina un constraint con el nombre literal previo) y no se deben
+  reescribir migraciones aplicadas; queda como mejora futura documentada.
+
 ## [1.7.3] — 2026-11-30 (en progreso)
 
 Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca).

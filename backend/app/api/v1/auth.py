@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -27,6 +26,7 @@ from app.core.websocket import manager
 from app.models.user import User
 from app.schemas.auth import ChangePassword, Token, UserLogin
 from app.schemas.user import UserRead
+from app.services.users import get_by_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -52,7 +52,7 @@ def _set_auth_cookie(response: Response, token: str) -> None:
 def login(request: Request, payload: UserLogin, response: Response, db: DbSession) -> Token:
     """Valida credenciales, emite el JWT y lo setea en cookie HttpOnly."""
     email = payload.email.strip().lower()
-    user = db.scalar(select(User).where(func.lower(User.email) == email))
+    user = get_by_email(db, email)
     if (
         user is None
         or not user.is_active
