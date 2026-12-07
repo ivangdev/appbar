@@ -23,6 +23,13 @@ Mantenimiento: cambio de contraseña propio y logo de la marca.
 - `backend/tests/test_change_password.py` (4 casos), E2E
   `change-password.spec.ts` y `logo.spec.ts`.
 
+### Next.js 16
+- `app/error.tsx` (error boundary global) y `app/not-found.tsx` (404 con
+  enlace al tablero). Verificado: ruta inexistente responde 404 y renderiza.
+- Revisión: los 11 `"use client"` son hojas interactivas reales (tablero WS,
+  formularios, tabs, auth); el fetching va por React Query en paralelo, sin
+  waterfalls que corregir.
+
 ## [1.7.3] — 2026-11-30 (en progreso)
 
 Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca).
