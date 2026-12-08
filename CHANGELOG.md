@@ -54,6 +54,14 @@ Mantenimiento: cambio de contraseña propio y logo de la marca.
 - Nuevo workflow programado `flaky.yml` (lunes 06:00 UTC) que corre
   `--fail-on-flaky-tests`: un test que solo pasa al reintentar rompe el job.
 
+### Seguridad (M5)
+- `gitleaks detect` sobre el historial completo (65 commits): **sin fugas**.
+- `npm audit --omit=dev`: 0 vulnerabilidades; `pip-audit`: sin vulnerabilidades
+  conocidas (solo se omite el propio paquete local).
+- Los 4 commits de la rama cumplen Conventional Commits.
+- `.pre-commit-config.yaml` opcional (ruff + ruff-format del backend, ESLint del
+  frontend). Se activa con `pip install pre-commit && pre-commit install`.
+
 ## [1.7.3] — 2026-11-30 (en progreso)
 
 Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca).
