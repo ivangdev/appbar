@@ -32,15 +32,17 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <Image
-            src="/logo.svg"
-            alt="Bolirana Los Bros"
-            width={240}
-            height={193}
-            priority
-            unoptimized
-            className="mx-auto mb-2 h-auto w-full max-w-60"
-          />
+          <div className="mx-auto mb-2 w-full max-w-60 overflow-hidden rounded-2xl ring-1 ring-border">
+            <Image
+              src="/logo.svg"
+              alt="Bolirana Los Bros"
+              width={240}
+              height={193}
+              priority
+              unoptimized
+              className="h-auto w-full"
+            />
+          </div>
           <CardTitle className="text-xl text-center">Ingreso</CardTitle>
         </CardHeader>
         <CardContent>

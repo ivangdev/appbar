@@ -13,7 +13,9 @@ Mantenimiento: cambio de contraseña propio y logo de la marca.
 - Diálogo *Cambiar contraseña* en el nav (escritorio y menú móvil) con
   confirmación y mensajes accesibles (`role="alert"`/`role="status"`).
 - `frontend/public/logo.svg`: logo neón de la marca vectorizado con glow
-  preservado, mostrado en la pantalla de login (`next/image`, `alt`).
+  preservado, mostrado en la pantalla de login (`next/image`, `alt`). Trazado a
+  resolución original, 16 colores y fuente suavizada (mejor fidelidad del glow
+  que el primer intento a 10 colores), con marco redondeado oscuro en la UI.
 
 ### Corregido
 - Un 401 de `change-password` ya no dispara el cierre de sesión global
