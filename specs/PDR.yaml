@@ -188,6 +188,16 @@ database:
         is_active: "boolean default true"
         created_at: "timestamptz"
         updated_at: "timestamptz"
+    password_reset_codes:
+      description: "Codigos de recuperacion de un solo uso (6 digitos, 10 min). El admin los genera y el usuario fija su password nueva en /auth/reset-password. Solo se guarda el hash SHA-256 del codigo."
+      columns:
+        id: "UUID PK"
+        user_id: "UUID FK -> users.id ON DELETE CASCADE"
+        code_hash: "text (sha256 hex)"
+        expires_at: "timestamptz"
+        used_at: "timestamptz nullable  # no-null = consumido/invalidado"
+        attempts: "integer default 0  # intentos fallidos; a los 5 se invalida"
+        created_at: "timestamptz"
     tables:
       description: "Mesas del bar. Una mesa archivada (is_active=false) deja de aparecer en el tablero pero conserva su historial."
       columns:
@@ -314,6 +324,12 @@ api_rest:
       body: "{current_password, new_password}"
       response: 204
       rule: "Valida la password actual (401 si no coincide). Nueva password minimo 8 caracteres (422 si es invalida)."
+    - method: POST
+      path: /auth/reset-password
+      scope: public
+      body: "{email, code, new_password}"
+      response: 204
+      rule: "Recuperacion sin sesion con codigo de un solo uso (10 min, max 5 intentos). 401 generico si el codigo es invalido/expirado/usado, el email no existe o el usuario esta inactivo (sin enumeracion). Rate limit de auth."
     - method: GET
       path: /auth/me
       scope: auth
@@ -484,6 +500,11 @@ api_rest:
       scope: admin
       rule: "Desactiva (soft). 409 para el propio usuario o si dejaria el sistema sin admin activo."
       response: 204 (desactiva)
+    - method: POST
+      path: /users/{id}/reset-code
+      scope: admin
+      rule: "Genera un codigo de recuperacion de 6 digitos (10 min, un solo uso) para que el usuario fije su password en el login; invalida los anteriores. El codigo solo se devuelve en esta respuesta (el admin lo dicta/entrega)."
+      response: "{code, expires_at}"
 
 # -----------------------------------------------------------------------------
 # WebSocket — contrato de eventos para mesas

@@ -11,8 +11,10 @@ import type {
   Order,
   OrderItem,
   OrderPaymentInput,
+  PasswordResetInput,
   Payment,
   Product,
+  ResetCodeCreated,
   ProductAdmin,
   TokenResponse,
   User,
@@ -32,7 +34,9 @@ http.interceptors.response.use(
     // Un 401 de estas rutas significa "credenciales incorrectas", no sesión
     // expirada: no deben disparar el cierre de sesión global.
     const isAuthAction =
-      url.includes("/auth/token") || url.includes("/auth/change-password");
+      url.includes("/auth/token") ||
+      url.includes("/auth/change-password") ||
+      url.includes("/auth/reset-password");
     if (
       error.response?.status === 401 &&
       !isAuthAction &&
@@ -64,6 +68,8 @@ export const authApi = {
   logout: () => http.post("/auth/logout").then(() => undefined),
   changePassword: (body: { current_password: string; new_password: string }) =>
     http.post("/auth/change-password", body).then(() => undefined),
+  resetPassword: (body: PasswordResetInput) =>
+    http.post("/auth/reset-password", body).then(() => undefined),
   me: () => http.get<User>("/auth/me").then((r) => r.data),
 };
 
@@ -219,4 +225,6 @@ export const usersApi = {
     },
   ) => http.patch<User>(`/users/${id}`, body).then((r) => r.data),
   remove: (id: string) => http.delete(`/users/${id}`).then(() => undefined),
+  createResetCode: (id: string) =>
+    http.post<ResetCodeCreated>(`/users/${id}/reset-code`).then((r) => r.data),
 };

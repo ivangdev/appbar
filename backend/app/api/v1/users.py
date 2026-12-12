@@ -20,8 +20,8 @@ from app.core.db import get_db
 from app.core.security import hash_password
 from app.models.enums import UserRole
 from app.models.user import User
-from app.schemas.user import UserCreate, UserRead, UserUpdate
-from app.services.users import count_active_admins, get_by_email
+from app.schemas.user import ResetCodeCreated, UserCreate, UserRead, UserUpdate
+from app.services.users import count_active_admins, create_reset_code, get_by_email
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -108,6 +108,20 @@ def update_user(
     db.commit()
     db.refresh(user)
     return user
+
+
+@router.post("/{id}/reset-code", response_model=ResetCodeCreated)
+def generate_reset_code(id: uuid.UUID, db: DbSession, _user: AdminUser) -> ResetCodeCreated:  # noqa: A002
+    """Genera un codigo de recuperacion (10 min, un solo uso) para el usuario.
+
+    El admin no fija la password: solo entrega el codigo y la persona la
+    restablece desde el login (POST /auth/reset-password).
+    """
+    user = db.get(User, id)
+    if user is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Usuario no encontrado")
+    code, expires_at = create_reset_code(db, user)
+    return ResetCodeCreated(code=code, expires_at=expires_at)
 
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)

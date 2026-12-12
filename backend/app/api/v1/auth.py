@@ -24,9 +24,9 @@ from app.core.security import (
 )
 from app.core.websocket import manager
 from app.models.user import User
-from app.schemas.auth import ChangePassword, Token, UserLogin
+from app.schemas.auth import ChangePassword, PasswordReset, Token, UserLogin
 from app.schemas.user import UserRead
-from app.services.users import get_by_email
+from app.services.users import consume_reset_code, get_by_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -95,6 +95,26 @@ def change_password(
             "La nueva password debe ser diferente a la actual",
         )
 
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+
+
+_RESET_GENERIC_ERROR = HTTPException(status.HTTP_401_UNAUTHORIZED, "Codigo invalido o expirado")
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.limit(AUTH_RATE_LIMIT)
+def reset_password(request: Request, payload: PasswordReset, db: DbSession) -> None:
+    """Restablece la password con un codigo de recuperacion (sin sesion).
+
+    El error es generico (email inexistente, inactivo, codigo invalido,
+    expirado o ya usado) para no revelar que cuentas existen.
+    """
+    user = get_by_email(db, str(payload.email))
+    if user is None or not user.is_active:
+        raise _RESET_GENERIC_ERROR
+    if not consume_reset_code(db, user, payload.code):
+        raise _RESET_GENERIC_ERROR
     user.password_hash = hash_password(payload.new_password)
     db.commit()
 

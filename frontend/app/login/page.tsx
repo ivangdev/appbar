@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { ResetPasswordDialog } from "@/components/reset-password-dialog";
 import { useAuth } from "@/stores/auth";
 
 export default function LoginPage() {
@@ -72,6 +73,19 @@ export default function LoginPage() {
             <Button type="submit" disabled={submitting}>
               {submitting ? "Ingresando..." : "Ingresar"}
             </Button>
+            <ResetPasswordDialog
+              defaultEmail={email}
+              onReset={setEmail}
+              trigger={
+                <Button
+                  type="button"
+                  variant="link"
+                  className="min-h-11 text-sm"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Button>
+              }
+            />
           </form>
         </CardContent>
       </Card>
