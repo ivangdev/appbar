@@ -26,6 +26,7 @@ env/
 pg-data/
 caddy_data/
 caddy_config/
+infra/backups/
 
 # IDE
 .idea/
