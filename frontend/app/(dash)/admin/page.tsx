@@ -5,6 +5,14 @@ import { useState } from "react";
 
 import { ConfirmButton } from "@/components/confirm-button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
@@ -901,6 +909,21 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
     },
     onError: (e) => onError(apiError(e)),
   });
+  const [resetInfo, setResetInfo] = useState<{
+    name: string;
+    code: string;
+    expiresAt: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const resetCode = useMutation({
+    mutationFn: (u: User) => usersApi.createResetCode(u.id),
+    onSuccess: (data, u) => {
+      onError(null);
+      setCopied(false);
+      setResetInfo({ name: u.name, code: data.code, expiresAt: data.expires_at });
+    },
+    onError: (e) => onError(apiError(e)),
+  });
 
   return (
     <Card>
@@ -1017,6 +1040,16 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
                   )}
                 </span>
                 <div className="flex gap-1">
+                  {u.is_active && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={resetCode.isPending}
+                      onClick={() => resetCode.mutate(u)}
+                    >
+                      Código
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -1060,6 +1093,52 @@ function UsersTab({ onError }: { onError: (e: string | null) => void }) {
             )}
           </div>
         ))}
+
+        <Dialog
+          open={resetInfo !== null}
+          onOpenChange={(value) => {
+            if (!value) setResetInfo(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Código de recuperación</DialogTitle>
+              <DialogDescription>
+                Dicta este código a {resetInfo?.name}. Lo ingresa en la
+                pantalla de login («¿Olvidaste tu contraseña?») junto con su
+                email para fijar su contraseña nueva. Vence a las{" "}
+                {resetInfo
+                  ? new Date(resetInfo.expiresAt).toLocaleString("es-CO", {
+                      timeZone: "America/Bogota",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : ""}
+                {" "}y solo sirve una vez.
+              </DialogDescription>
+            </DialogHeader>
+            <p className="text-center font-mono text-4xl tracking-[0.3em]">
+              {resetInfo?.code}
+            </p>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  if (!resetInfo) return;
+                  try {
+                    await navigator.clipboard.writeText(resetInfo.code);
+                    setCopied(true);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
+              >
+                {copied ? "¡Copiado!" : "Copiar código"}
+              </Button>
+              <Button onClick={() => setResetInfo(null)}>Cerrar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

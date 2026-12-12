@@ -14,7 +14,18 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from app.core.config import settings
 
 # pool_pre_ping: valida la conexion antes de usarla (evita conexiones muertas).
-engine = create_engine(settings.database_url, pool_pre_ping=True, future=True)
+# Pool propio (20+20): el default de SQLAlchemy (5+10) saturaba con ~50
+# usuarios concurrentes (QueuePool timeout -> 500) en la rampa de estres
+# local; Postgres admite 100 conexiones y uvicorn corre 1 solo worker
+# (el manager WebSocket es en memoria), asi que 40 queda holgado.
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    future=True,
+    pool_size=20,
+    max_overflow=20,
+    pool_timeout=15,
+)
 
 SessionLocal = sessionmaker(
     bind=engine,

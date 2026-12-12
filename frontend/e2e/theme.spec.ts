@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ storageState: "e2e/.auth/admin.json" });
+
 // Tema claro/oscuro: toggle en el Nav + persistencia tras recargar.
 
 test("toggle de tema persiste despues de recargar", async ({

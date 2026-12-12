@@ -12,7 +12,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_role
@@ -22,8 +22,9 @@ from app.core.errors import DomainError
 from app.core.rate_limit import limiter
 from app.models.category import Category
 from app.models.enums import UserRole
-from app.models.order import Order
+from app.models.order import Order, OrderItem
 from app.models.product import Product
+from app.models.table import Table
 from app.models.user import User
 from app.schemas.report import (
     AnalyticsReport,
@@ -56,39 +57,42 @@ def daily_report(
     start = dt.datetime.combine(day, dt.time.min, tzinfo=BOGOTA)
     end = start + dt.timedelta(days=1)
 
-    orders = db.scalars(
-        select(Order).where(
-            Order.status == "paid",
-            Order.paid_at >= start,
-            Order.paid_at < end,
-        )
+    # Agregacion en SQL (antes: N+1 cargando ordenes/items/productos del dia,
+    # >5 s con ~1000 ordenes pagadas bajo carga).
+    condition = (
+        Order.status == "paid",
+        Order.paid_at >= start,
+        Order.paid_at < end,
+    )
+    by_table = db.execute(
+        select(Table.table_number, func.sum(Order.total_amount))
+        .join(Table, Table.id == Order.table_id)
+        .where(*condition)
+        .group_by(Table.table_number)
+        .order_by(Table.table_number)
     ).all()
-
-    total = 0
-    by_table: dict[int, int] = {}
-    by_product: dict[str, list[int]] = {}
-
-    for order in orders:
-        total += order.total_amount
-        number = order.table.table_number
-        by_table[number] = by_table.get(number, 0) + order.total_amount
-        for item in order.items:
-            name = item.product.name
-            acc = by_product.setdefault(name, [0, 0])
-            acc[0] += item.quantity
-            acc[1] += item.total_price
+    by_product = db.execute(
+        select(Product.name, func.sum(OrderItem.quantity), func.sum(OrderItem.total_price))
+        .join(Order, Order.id == OrderItem.order_id)
+        .join(Product, Product.id == OrderItem.product_id)
+        .where(*condition)
+        .group_by(Product.name)
+    ).all()
 
     return DailyReport(
         date=day,
-        total=total,
+        total=sum(int(amount) for _number, amount in by_table),
         by_table=[
-            ReportByTable(table_number=number, total=amount)
-            for number, amount in sorted(by_table.items())
+            ReportByTable(table_number=int(number), total=int(amount))
+            for number, amount in by_table
         ],
-        by_product=[
-            ReportByProduct(name=name, qty=values[0], revenue=values[1])
-            for name, values in sorted(by_product.items(), key=lambda kv: -kv[1][1])
-        ],
+        by_product=sorted(
+            (
+                ReportByProduct(name=name, qty=int(qty), revenue=int(revenue))
+                for name, qty, revenue in by_product
+            ),
+            key=lambda row: -row.revenue,
+        ),
     )
 
 

@@ -1,12 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("exportar corte del dia a CSV", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("admin@boliranalosbros.com");
-  await page.getByLabel("Contraseña").fill("admin12345");
-  await page.getByRole("button", { name: /ingresar/i }).click();
-  await page.waitForURL("/tables");
+test.use({ storageState: "e2e/.auth/admin.json" });
 
+test("exportar corte del dia a CSV", async ({ page }) => {
   await page.goto("/report");
   const exportButton = page.getByRole("button", { name: /exportar csv/i });
   await expect(exportButton).toBeEnabled();
@@ -15,5 +11,7 @@ test("exportar corte del dia a CSV", async ({ page }) => {
     page.waitForEvent("download"),
     exportButton.click(),
   ]);
-  expect(download.suggestedFilename()).toMatch(/^corte-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(download.suggestedFilename()).toMatch(
+    /^corte-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
 });

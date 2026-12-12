@@ -191,13 +191,28 @@ test("crear y cerrar en una sesion se ve en otra sin recargar (WS)", async ({
 }) => {
   const ctxA = await browser.newContext({ baseURL });
   const ctxB = await browser.newContext({ baseURL });
+  // Marca cuando el WebSocket del tablero abre: sincroniza sin sleeps fijos.
+  await ctxB.addInitScript(() => {
+    const Orig = window.WebSocket;
+    window.WebSocket = class extends Orig {
+      constructor(...args: ConstructorParameters<typeof WebSocket>) {
+        super(...args);
+        this.addEventListener("open", () => {
+          (window as unknown as { __blbWsOpen?: number }).__blbWsOpen =
+            ((window as unknown as { __blbWsOpen?: number }).__blbWsOpen ??
+              0) + 1;
+        });
+      }
+    };
+  });
   const a = await ctxA.newPage();
   const b = await ctxB.newPage();
   await login(a, WAITER);
   await login(b, WAITER);
   // El socket de B debe estar conectado antes de que A emita eventos.
-  await b.waitForLoadState("networkidle");
-  await b.waitForTimeout(500);
+  await b.waitForFunction(
+    () => ((window as unknown as { __blbWsOpen?: number }).__blbWsOpen ?? 0) > 0,
+  );
 
   const number = await freeTableNumber(a);
   const label = `V17 ws ${runId}`;

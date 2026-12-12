@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.models.user import User
 
@@ -199,3 +200,46 @@ def test_cancel_partial_payment(
 
     fetched = client.get(f"/v1/orders?table_id={ctx['table']['id']}").json()
     assert fetched["items"][0]["paid_quantity"] == 0
+
+
+def test_payment_order_stable_after_cancelling_first_payment(
+    client: TestClient,
+    db_session: Session,
+    menu: dict[str, object],
+    waiter_user: User,
+    login: Callable[[str], None],
+) -> None:
+    """Cancelar un pago no debe moverlo de lugar en la lista de pagos."""
+    ctx = _setup_order(client, menu, login, waiter_user)
+    order, item = ctx["order"], ctx["item"]
+    assert isinstance(order, dict) and isinstance(item, dict)
+
+    first = client.post(
+        f"/v1/orders/{order['id']}/pay",
+        json={
+            "amount": 5000,
+            "method": "cash",
+            "allocations": [{"item_id": item["id"], "quantity": 1}],
+        },
+    )
+    assert first.status_code == 200, first.text
+    second = client.post(
+        f"/v1/orders/{order['id']}/pay",
+        json={
+            "amount": 5000,
+            "method": "cash",
+            "allocations": [{"item_id": item["id"], "quantity": 1}],
+        },
+    )
+    assert second.status_code == 200, second.text
+    before_ids = [p["id"] for p in second.json()["order"]["payments"]]
+    assert set(before_ids) == {first.json()["payment"]["id"], second.json()["payment"]["id"]}
+
+    # Se cancela el pago que se muestra primero; su lugar no debe cambiar.
+    cancelled = client.post(f"/v1/payments/{before_ids[0]}/cancel")
+    assert cancelled.status_code == 200, cancelled.text
+
+    # expire_all simula una sesion nueva por request (como en produccion).
+    db_session.expire_all()
+    fetched = client.get(f"/v1/orders?table_id={ctx['table']['id']}").json()
+    assert [p["id"] for p in fetched["payments"]] == before_ids

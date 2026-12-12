@@ -12,7 +12,6 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -20,12 +19,11 @@ from app.api.deps import get_current_user, require_role
 from app.core.db import get_db
 from app.core.errors import DomainError
 from app.models.enums import UserRole
-from app.models.order import Order
 from app.models.table import Table
 from app.models.user import User
 from app.schemas.table import TableCreate, TableRead, TableUpdate
 from app.services import tables as tables_service
-from app.services.tables import emit_table_event, get_table_or_404
+from app.services.tables import emit_table_event, get_table_or_404, has_orders
 
 router = APIRouter(prefix="/tables", tags=["tables"])
 
@@ -87,8 +85,7 @@ def delete_table(id: uuid.UUID, db: DbSession, _user: AdminUser) -> None:  # noq
     """Elimina una mesa (solo admin). 409 si tiene ordenes asociadas: usa /archive en su lugar."""
     table = get_table_or_404(db, id)
 
-    has_orders = db.scalar(select(Order.id).where(Order.table_id == id).limit(1))
-    if has_orders is not None:
+    if has_orders(db, id):
         raise DomainError(
             code="conflict",
             detail="No se puede eliminar una mesa con ordenes asociadas",

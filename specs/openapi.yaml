@@ -72,6 +72,21 @@ components:
         current_password: { type: string, format: password }
         new_password: { type: string, format: password, minLength: 8 }
 
+    PasswordReset:
+      type: object
+      required: [email, code, new_password]
+      properties:
+        email: { type: string, format: email }
+        code: { type: string, pattern: "^[0-9]{6}$", description: "Codigo de recuperacion de 6 digitos (10 min, un solo uso)" }
+        new_password: { type: string, format: password, minLength: 8 }
+
+    ResetCodeCreated:
+      type: object
+      required: [code, expires_at]
+      properties:
+        code: { type: string, pattern: "^[0-9]{6}$" }
+        expires_at: { type: string, format: date-time }
+
     UserRead:
       type: object
       required: [id, name, email, role]
@@ -280,9 +295,11 @@ components:
         paid_at: { type: string, format: date-time, nullable: true }
         items:
           type: array
+          description: "Orden estable por creacion (created_at asc, desempate id); actualizar un item no lo mueve de lugar"
           items: { $ref: "#/components/schemas/OrderItemRead" }
         payments:
           type: array
+          description: "Orden estable por creacion (payment_date asc, desempate id); cancelar un pago no lo mueve de lugar"
           items: { $ref: "#/components/schemas/PaymentRead" }
 
     PaymentRead:
@@ -494,6 +511,31 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "422":
           description: "Password actual incorrecta o nueva password invalida"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/reset-password:
+    post:
+      summary: Restablecer password con codigo de recuperacion (sin sesion)
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordReset"
+      responses:
+        "204": { description: "Password restablecida" }
+        "401":
+          description: "Codigo invalido/expirado/usado, email inexistente o usuario inactivo (mensaje generico)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: "Datos invalidos (validacion)"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ErrorResponse" }
@@ -878,6 +920,24 @@ paths:
       security: [{ cookieAuth: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
       responses: { "204": { description: desactivado } }
+
+  /users/{id}/reset-code:
+    post:
+      summary: Generar codigo de recuperacion para un usuario (admin)
+      tags: [users]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: "Codigo de 6 digitos vigente por 10 minutos (un solo uso)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResetCodeCreated" }
+        "404":
+          description: "Usuario no encontrado"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
 
   # ----------------------------------------------------------------- Health
   # Viven fuera del prefijo /v1; el servidor de la ruta lo sobreescribe.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -50,3 +51,10 @@ class UserUpdate(BaseModel):
     def _lowercase_email(cls, v: str | None) -> str | None:
         """Normaliza el email a minusculas si viene presente."""
         return v.lower() if v is not None else v
+
+
+class ResetCodeCreated(BaseModel):
+    """Codigo de recuperacion recien generado (se muestra una sola vez)."""
+
+    code: str = Field(pattern=r"^\d{6}$")
+    expires_at: dt.datetime

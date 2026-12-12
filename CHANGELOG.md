@@ -4,7 +4,7 @@ Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a C
 
 ## [1.7.4] — 2026-12-07
 
-Mantenimiento: cambio de contraseña propio.
+Mantenimiento: cambio de contraseña propio y logo de la marca.
 
 ### Añadido
 - `POST /v1/auth/change-password` (204): valida la contraseña actual (401 si no
@@ -12,14 +12,57 @@ Mantenimiento: cambio de contraseña propio.
   Spec-first en `specs/openapi.yaml` y `specs/PDR.yaml`; tipos regenerados.
 - Diálogo *Cambiar contraseña* en el nav (escritorio y menú móvil) con
   confirmación y mensajes accesibles (`role="alert"`/`role="status"`).
+- `frontend/public/logo.svg`: logo neón de la marca vectorizado con glow
+  preservado, mostrado en la pantalla de login (`next/image`, `alt`). Trazado a
+  resolución original, 16 colores y fuente suavizada (mejor fidelidad del glow
+  que el primer intento a 10 colores), con marco redondeado oscuro en la UI.
 
 ### Corregido
 - Un 401 de `change-password` ya no dispara el cierre de sesión global
   (interceptor de axios).
 
 ### Tests
-- `backend/tests/test_change_password.py` (4 casos) y E2E
-  `change-password.spec.ts`.
+- `backend/tests/test_change_password.py` (4 casos), E2E
+  `change-password.spec.ts` y `logo.spec.ts`.
+
+### Next.js 16
+- `app/error.tsx` (error boundary global) y `app/not-found.tsx` (404 con
+  enlace al tablero). Verificado: ruta inexistente responde 404 y renderiza.
+- Revisión: los 11 `"use client"` son hojas interactivas reales (tablero WS,
+  formularios, tabs, auth); el fetching va por React Query en paralelo, sin
+  waterfalls que corregir.
+
+### Backend
+- Nuevo `app/services/users.py` con `get_by_email` (case-insensitive, opcional
+  `exclude_id`) y `count_active_admins`; los usan el router de usuarios y el
+  login. Se eliminan los helpers duplicados del router.
+- `app/services/tables.py`: `has_orders(db, table_id)` encapsula la consulta que
+  impide borrar una mesa con órdenes; el router DELETE la usa.
+- Convención de nombres de constraints (`naming_convention` en `Base.metadata`):
+  **no se aplicó**. Rompe la reproducción de migraciones antiguas (una migración
+  posterior elimina un constraint con el nombre literal previo) y no se deben
+  reescribir migraciones aplicadas; queda como mejora futura documentada.
+
+### Playwright / CI
+- `e2e/auth.setup.ts` + proyecto `setup`: inicia sesión una vez por rol
+  (admin/mesero) y guarda `storageState`; los specs admin-only lo reutilizan
+  (`test.use`) en vez de repetir el login (métricas usa el estado de mesero en su
+  propio `describe`). `e2e/.auth/` queda en `.gitignore`.
+- El test de WebSocket ya no usa `waitForTimeout(500)`: espera a que el socket
+  abra (`addInitScript` + `waitForFunction`). Repetido 3× por proyecto sin flakes
+  y más rápido (1.1 s vs 2.2 s).
+- `playwright.config.ts`: `retries: CI ? 2 : 0` y reporte HTML en CI.
+- CI: sube `playwright-report`/`test-results` como artifact siempre.
+- Nuevo workflow programado `flaky.yml` (lunes 06:00 UTC) que corre
+  `--fail-on-flaky-tests`: un test que solo pasa al reintentar rompe el job.
+
+### Seguridad (M5)
+- `gitleaks detect` sobre el historial completo (65 commits): **sin fugas**.
+- `npm audit --omit=dev`: 0 vulnerabilidades; `pip-audit`: sin vulnerabilidades
+  conocidas (solo se omite el propio paquete local).
+- Los 4 commits de la rama cumplen Conventional Commits.
+- `.pre-commit-config.yaml` opcional (ruff + ruff-format del backend, ESLint del
+  frontend). Se activa con `pip install pre-commit && pre-commit install`.
 
 ## [1.7.3] — 2026-11-30 (en progreso)
 

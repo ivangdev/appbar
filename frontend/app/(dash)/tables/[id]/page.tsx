@@ -252,7 +252,7 @@ export default function OrderPage() {
       <div className="flex flex-col gap-4">
         <Link
           href="/tables"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Mesas
         </Link>
@@ -293,7 +293,7 @@ export default function OrderPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/tables"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Mesas
         </Link>

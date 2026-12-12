@@ -28,6 +28,8 @@ export type Order = Schemas["OrderRead"];
 
 export type TokenResponse = Schemas["Token"];
 export type OrderPaymentInput = Schemas["OrderPayment"];
+export type PasswordResetInput = Schemas["PasswordReset"];
+export type ResetCodeCreated = Schemas["ResetCodeCreated"];
 
 export type ReportByTable = Schemas["ReportByTable"];
 export type ReportByProduct = Schemas["ReportByProduct"];

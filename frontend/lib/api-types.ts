@@ -131,6 +131,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restablecer password con codigo de recuperacion (sin sesion) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasswordReset"];
+                };
+            };
+            responses: {
+                /** @description Password restablecida */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Codigo invalido/expirado/usado, email inexistente o usuario inactivo (mensaje generico) */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description Datos invalidos (validacion) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -1243,6 +1300,53 @@ export interface paths {
         };
         trace?: never;
     };
+    "/users/{id}/reset-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generar codigo de recuperacion para un usuario (admin) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Codigo de 6 digitos vigente por 10 minutos (un solo uso) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ResetCodeCreated"];
+                    };
+                };
+                /** @description Usuario no encontrado */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1341,6 +1445,19 @@ export interface components {
             current_password: string;
             /** Format: password */
             new_password: string;
+        };
+        PasswordReset: {
+            /** Format: email */
+            email: string;
+            /** @description Codigo de recuperacion de 6 digitos (10 min, un solo uso) */
+            code: string;
+            /** Format: password */
+            new_password: string;
+        };
+        ResetCodeCreated: {
+            code: string;
+            /** Format: date-time */
+            expires_at: string;
         };
         UserRead: {
             /** Format: uuid */
@@ -1592,7 +1709,9 @@ export interface components {
             closed_at?: string | null;
             /** Format: date-time */
             paid_at?: string | null;
+            /** @description Orden estable por creacion (created_at asc, desempate id); actualizar un item no lo mueve de lugar */
             items: components["schemas"]["OrderItemRead"][];
+            /** @description Orden estable por creacion (payment_date asc, desempate id); cancelar un pago no lo mueve de lugar */
             payments: components["schemas"]["PaymentRead"][];
         };
         PaymentRead: {
