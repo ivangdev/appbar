@@ -56,7 +56,9 @@ class Payment(CreatedAtMixin, Base):
     user: Mapped[User] = relationship(foreign_keys=[user_id])
     cancelled_by_user: Mapped[User | None] = relationship(foreign_keys=[cancelled_by])
     allocations: Mapped[list[PaymentAllocation]] = relationship(
-        back_populates="payment", cascade="all, delete-orphan"
+        back_populates="payment",
+        cascade="all, delete-orphan",
+        order_by=lambda: (PaymentAllocation.created_at, PaymentAllocation.id),
     )
 
     __table_args__ = (

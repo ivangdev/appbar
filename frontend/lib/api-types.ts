@@ -1592,7 +1592,9 @@ export interface components {
             closed_at?: string | null;
             /** Format: date-time */
             paid_at?: string | null;
+            /** @description Orden estable por creacion (created_at asc, desempate id); actualizar un item no lo mueve de lugar */
             items: components["schemas"]["OrderItemRead"][];
+            /** @description Orden estable por creacion (payment_date asc, desempate id); cancelar un pago no lo mueve de lugar */
             payments: components["schemas"]["PaymentRead"][];
         };
         PaymentRead: {

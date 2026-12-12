@@ -280,9 +280,11 @@ components:
         paid_at: { type: string, format: date-time, nullable: true }
         items:
           type: array
+          description: "Orden estable por creacion (created_at asc, desempate id); actualizar un item no lo mueve de lugar"
           items: { $ref: "#/components/schemas/OrderItemRead" }
         payments:
           type: array
+          description: "Orden estable por creacion (payment_date asc, desempate id); cancelar un pago no lo mueve de lugar"
           items: { $ref: "#/components/schemas/PaymentRead" }
 
     PaymentRead:

@@ -408,6 +408,7 @@ api_rest:
       path: /orders?table_id=
       scope: "waiter/admin"
       response: "{order, items[], payments[]}  # orden activa de la mesa"
+      rule: "Orden determinista y estable: items por created_at asc (desempate id), payments por payment_date asc (desempate id). Actualizar cantidad/notas o cancelar un pago NO cambia la posicion de los elementos (sin ORDER BY el heap de Postgres reubica la fila actualizada)."
     - method: POST
       path: /orders/{id}/items
       scope: "waiter/admin"

@@ -19,9 +19,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.db import Base
 from app.models.base import CreatedAtMixin, TimestampMixin
+from app.models.payment import Payment
 
 if TYPE_CHECKING:
-    from app.models.payment import Payment
     from app.models.product import Product
     from app.models.table import Table
     from app.models.user import User
@@ -44,11 +44,17 @@ class Order(TimestampMixin, Base):
 
     table: Mapped[Table] = relationship(back_populates="orders")
     user: Mapped[User] = relationship()
+    # order_by explicito: sin el, Postgres devuelve el orden fisico del heap
+    # y un UPDATE (cantidad/nota) reubica la fila -> el item "salta" de lugar.
     items: Mapped[list[OrderItem]] = relationship(
-        back_populates="order", cascade="all, delete-orphan"
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by=lambda: (OrderItem.created_at, OrderItem.id),
     )
     payments: Mapped[list[Payment]] = relationship(
-        back_populates="order", cascade="all, delete-orphan"
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by=lambda: (Payment.payment_date, Payment.id),
     )
 
     __table_args__ = (

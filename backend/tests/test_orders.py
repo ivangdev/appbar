@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.models.user import User
 
@@ -205,3 +207,45 @@ def test_clear_item_notes(
     cleared = client.patch(f"/v1/orders/items/{item['id']}", json={"notes": None})
     assert cleared.status_code == 200
     assert cleared.json()["notes"] is None
+
+
+def test_item_order_stable_after_quantity_update(
+    client: TestClient,
+    db_session: Session,
+    menu: dict[str, object],
+    waiter_user: User,
+    login: Callable[[str], None],
+) -> None:
+    """Subir/bajar la cantidad no debe mover el item de lugar en la orden."""
+    table, category, product = menu["table"], menu["category"], menu["product"]
+    assert isinstance(table, dict) and isinstance(category, dict) and isinstance(product, dict)
+
+    # La sesion sigue logueada como admin (fixture menu): 2 productos extra.
+    suffix = uuid.uuid4().hex[:8]
+    product_ids = [str(product["id"])]
+    for name in (f"Corona {suffix}", f"Club Colombia {suffix}"):
+        created = client.post(
+            "/v1/products",
+            json={"name": name, "category_id": category["id"], "price": 5000, "cost": 3000},
+        )
+        assert created.status_code == 201, created.text
+        product_ids.append(str(created.json()["id"]))
+
+    login(waiter_user.email)
+    order = _open_order(client, table["id"])
+    added = [_add_item(client, order["id"], pid) for pid in product_ids]
+
+    # expire_all simula una sesion nueva por request (como en produccion).
+    db_session.expire_all()
+    before = client.get(f"/v1/orders?table_id={table['id']}").json()
+    before_ids = [i["id"] for i in before["items"]]
+    assert set(before_ids) == {a["id"] for a in added}
+
+    middle = before["items"][1]
+    patched = client.patch(f"/v1/orders/items/{middle['id']}", json={"quantity": 2})
+    assert patched.status_code == 200, patched.text
+
+    db_session.expire_all()
+    after = client.get(f"/v1/orders?table_id={table['id']}").json()
+    assert [i["id"] for i in after["items"]] == before_ids
+    assert after["items"][1]["quantity"] == 2
