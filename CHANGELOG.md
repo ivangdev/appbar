@@ -2,6 +2,25 @@
 
 Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a Changelog*.
 
+## [1.7.4] — 2026-12-07
+
+Mantenimiento: cambio de contraseña propio.
+
+### Añadido
+- `POST /v1/auth/change-password` (204): valida la contraseña actual (401 si no
+  coincide), exige mínimo 8 caracteres (422) y actualiza el hash Argon2id.
+  Spec-first en `specs/openapi.yaml` y `specs/PDR.yaml`; tipos regenerados.
+- Diálogo *Cambiar contraseña* en el nav (escritorio y menú móvil) con
+  confirmación y mensajes accesibles (`role="alert"`/`role="status"`).
+
+### Corregido
+- Un 401 de `change-password` ya no dispara el cierre de sesión global
+  (interceptor de axios).
+
+### Tests
+- `backend/tests/test_change_password.py` (4 casos) y E2E
+  `change-password.spec.ts`.
+
 ## [1.7.3] — 2026-11-30 (en progreso)
 
 Inicio del renombrado técnico completo de `posbar` a `blb` (prefijo de la marca).

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class UserLogin(BaseModel):
@@ -10,6 +10,13 @@ class UserLogin(BaseModel):
 
     email: EmailStr
     password: str
+
+
+class ChangePassword(BaseModel):
+    """Cambio de password del usuario autenticado."""
+
+    current_password: str
+    new_password: str = Field(min_length=8)
 
 
 class Token(BaseModel):

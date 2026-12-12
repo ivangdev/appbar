@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Beer,
   BarChart3,
+  KeyRound,
   LayoutGrid,
   LogOut,
   Menu,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { ChangePasswordDialog } from "@/components/change-password-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -139,6 +141,17 @@ export function Nav() {
 
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle />
+          <ChangePasswordDialog
+            trigger={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Cambiar contraseña"
+              >
+                <KeyRound className="h-4 w-4" />
+              </Button>
+            }
+          />
           <div className="flex items-center gap-2">
             <Avatar name={user?.name} />
             <div className="hidden sm:flex flex-col leading-tight">
@@ -208,6 +221,17 @@ export function Nav() {
                 ))}
               </nav>
               <div className="mt-4 border-t border-border pt-4">
+                <ChangePasswordDialog
+                  trigger={
+                    <Button
+                      variant="outline"
+                      className="mb-2 w-full justify-start gap-2"
+                    >
+                      <KeyRound className="h-4 w-4" />
+                      Cambiar contraseña
+                    </Button>
+                  }
+                />
                 <Button
                   variant="outline"
                   className="w-full justify-start gap-2"
