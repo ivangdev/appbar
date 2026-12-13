@@ -1,7 +1,9 @@
 """Logica de negocio de analitica (pestana Metricas de /report).
 
-Reglas (PDR v1.6):
-- Solo ordenes `paid` cuyo `paid_at` cae en el rango (TZ America/Bogota).
+Reglas (PDR v1.6 + dia operativo):
+- Solo ordenes `paid` cuyo `paid_at` cae en el rango de DIAS OPERATIVOS
+  (cierre manual o automatico 06:00, TZ America/Bogota): la madrugada
+  pertenece a la noche anterior, igual que en el corte diario.
 - cogs = sum(quantity * product.cost); es None si ningun producto vendido
   tiene cost > 0 (margen no disponible, no un margen falso del 100 %).
 - `include_costs=False` (mesero) serializa cogs/margen como None aunque
@@ -13,12 +15,10 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.orm import Session
 
-from app.core.constants import TIMEZONE
 from app.models.category import Category
 from app.models.enums import OrderStatus
 from app.models.order import Order, OrderItem
@@ -32,9 +32,9 @@ from app.schemas.report import (
     AnalyticsReport,
     AnalyticsSummary,
 )
+from app.services import business_day
 
 PAID = OrderStatus.PAID.value
-BOGOTA = ZoneInfo(TIMEZONE)
 
 # Expresiones reutilizables por fila de item vendido.
 _item_quantity = OrderItem.quantity
@@ -47,10 +47,11 @@ def _round_half_up(value: Decimal) -> int:
     return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
-def _period_filters(from_date: dt.date, to_date: dt.date) -> tuple[ColumnElement[bool], ...]:
-    """Filtro de rango inclusive en Bogota -> comparacion con timestamptz UTC."""
-    start = dt.datetime.combine(from_date, dt.time.min, tzinfo=BOGOTA)
-    end = dt.datetime.combine(to_date + dt.timedelta(days=1), dt.time.min, tzinfo=BOGOTA)
+def _period_filters(
+    db: Session, from_date: dt.date, to_date: dt.date
+) -> tuple[ColumnElement[bool], ...]:
+    """Filtro del rango de dias operativos -> comparacion con timestamptz UTC."""
+    start, end = business_day.range_bounds(db, from_date, to_date)
     return (
         Order.status == PAID,
         Order.paid_at >= start,
@@ -58,9 +59,9 @@ def _period_filters(from_date: dt.date, to_date: dt.date) -> tuple[ColumnElement
     )
 
 
-def _bogota_day() -> ColumnElement[dt.date]:
-    """Expresion SQL: fecha (America/Bogota) del paid_at (timestamptz)."""
-    return func.date(Order.paid_at.op("AT TIME ZONE")(TIMEZONE))
+def _business_day(db: Session, from_date: dt.date, to_date: dt.date) -> ColumnElement[dt.date]:
+    """Expresion SQL: dia operativo del paid_at (timestamptz)."""
+    return business_day.business_date_expr(db, Order.paid_at, from_date, to_date)
 
 
 def _row_profit(revenue: int, cogs: int, costed_rows: int, include_costs: bool) -> int | None:
@@ -77,8 +78,8 @@ def build_analytics(
     to_date: dt.date,
     include_costs: bool,
 ) -> AnalyticsReport:
-    """Reporte de analitica del rango [from_date, to_date] (TZ America/Bogota)."""
-    period = _period_filters(from_date, to_date)
+    """Reporte de analitica del rango de dias operativos [from_date, to_date]."""
+    period = _period_filters(db, from_date, to_date)
 
     # ---- summary: ordenes y ventas ----
     orders_count, net_sales = db.execute(
@@ -124,7 +125,7 @@ def build_analytics(
     # ---- por dia ----
     day_rows = db.execute(
         select(
-            _bogota_day().label("day"),
+            _business_day(db, from_date, to_date).label("day"),
             func.coalesce(func.sum(Order.total_amount), 0).label("revenue"),
             func.count(Order.id).label("orders"),
         )

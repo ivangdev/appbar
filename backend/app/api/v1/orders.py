@@ -9,7 +9,6 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from sqlalchemy import select, update
@@ -33,6 +32,7 @@ from app.schemas.order import (
     PaymentResult,
 )
 from app.schemas.payment import OrderPayment, PaymentRead
+from app.services import business_day
 from app.services.orders import (
     ACTIVE_STATUSES,
     active_order_for_table,
@@ -47,8 +47,6 @@ router = APIRouter(prefix="/orders", tags=["orders"])
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DbSession = Annotated[Session, Depends(get_db)]
-
-BOGOTA = ZoneInfo("America/Bogota")
 
 
 def _get_active_or_404(db: Session, order_id: uuid.UUID) -> Order:
@@ -96,10 +94,10 @@ def order_history(
     db: DbSession,
     date: Annotated[dt.date | None, Query()] = None,
 ) -> list[Order]:
-    """Ordenes del dia (TZ America/Bogota), mas recientes primero."""
-    day = date or dt.datetime.now(BOGOTA).date()
-    start = dt.datetime.combine(day, dt.time.min, tzinfo=BOGOTA)
-    end = start + dt.timedelta(days=1)
+    """Ordenes del dia operativo (TZ America/Bogota), mas recientes primero."""
+    day = date or business_day.current_business_date()
+    bounds = business_day.period_bounds(db, day)
+    start, end = bounds.start, bounds.end
     stmt = (
         select(Order)
         .where(Order.created_at >= start, Order.created_at < end)

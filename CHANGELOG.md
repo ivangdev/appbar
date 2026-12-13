@@ -2,6 +2,28 @@
 
 Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a Changelog*.
 
+## [Sin publicar] — corte del día manual (día operativo)
+
+### Añadido
+- **Día operativo**: el corte diario, las métricas y el historial agrupan por la
+  noche en que abrió el bar, no por día calendario (America/Bogota). Las ventas
+  pagadas entre medianoche y las 06:00 cuentan en la noche anterior.
+- `POST /v1/reports/business-day/close` (admin/mesero): registra el cierre manual
+  del día en el instante actual (`day_closures`, con autor); 409 si ya cerró.
+  `POST /v1/reports/business-day/{date}/reopen` (solo admin) lo deshace.
+- Sin cierre manual, el período cierra automático a las 06:00
+  (`BUSINESS_DAY_CUTOFF_HOUR`, configurable).
+- `GET /reports/daily` suma `period_start`, `period_end`, `closed_at`,
+  `closed_by_name` y `pending_orders` (mesas sin pagar del período: quedan
+  pendientes, no suman; al pagarse cuentan en el día del pago).
+- UI: rango real del período, botón «Cerrar el día» con lista de pendientes,
+  tarjeta de pendientes, CSV con rango/cierre/pendientes, e insignia
+  «Pendiente (día)» en mesas ocupadas de noches anteriores.
+
+### Tests
+- `backend/tests/test_business_day.py` (9 casos), `tests/utils.test.ts` y
+  `tests/csv.test.ts` ampliados.
+
 ## [1.7.4] — 2026-12-07
 
 Mantenimiento: cambio de contraseña propio y logo de la marca.

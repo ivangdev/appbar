@@ -10,14 +10,15 @@ import datetime as dt
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import DomainError
 from app.core.websocket import broadcast_event
 from app.models.enums import OrderStatus
 from app.models.order import Order
 from app.models.table import Table
-from app.schemas.table import TableCreate, TableUpdate
+from app.schemas.table import TableCreate, TableRead, TableUpdate
+from app.services import business_day
 
 
 def list_tables(db: Session, *, include_inactive: bool = False) -> list[Table]:
@@ -26,6 +27,57 @@ def list_tables(db: Session, *, include_inactive: bool = False) -> list[Table]:
     if not include_inactive:
         stmt = stmt.where(Table.is_active.is_(True))
     return list(db.scalars(stmt).all())
+
+
+def list_table_reads(db: Session, *, include_inactive: bool = False) -> list[TableRead]:
+    """Mesas con el estado de su orden activa (dia operativo y monto pendiente).
+
+    Permite marcar en el tablero las mesas que quedaron pendientes de una
+    noche anterior: `active_order_business_date` < dia operativo actual.
+    """
+    stmt = select(Table).options(selectinload(Table.orders)).order_by(Table.table_number)
+    if not include_inactive:
+        stmt = stmt.where(Table.is_active.is_(True))
+    tables = list(db.scalars(stmt).all())
+
+    active_orders = [
+        order
+        for table in tables
+        for order in table.orders
+        if order.status in _ACTIVE_ORDER_STATUSES
+    ]
+    if active_orders:
+        created_days = [order.created_at.date() for order in active_orders]
+        closures = business_day.closures_between(
+            db,
+            min(created_days) - dt.timedelta(days=2),
+            max(created_days) + dt.timedelta(days=2),
+        )
+    else:
+        closures = {}
+
+    reads: list[TableRead] = []
+    for table in tables:
+        active = next((o for o in table.orders if o.status in _ACTIVE_ORDER_STATUSES), None)
+        reads.append(
+            TableRead(
+                id=table.id,
+                table_number=table.table_number,
+                label=table.label,
+                status=table.status,
+                is_active=table.is_active,
+                archived_at=table.archived_at,
+                active_order_business_date=(
+                    business_day.business_date_for_timestamp(closures, active.created_at)
+                    if active is not None
+                    else None
+                ),
+                active_order_amount_due=(
+                    active.total_amount - active.amount_paid if active is not None else None
+                ),
+            )
+        )
+    return reads
 
 
 def has_orders(db: Session, table_id: uuid.UUID) -> bool:

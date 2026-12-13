@@ -54,6 +54,8 @@ services:
       ACCESS_TOKEN_EXPIRE_HOURS: ${ACCESS_TOKEN_EXPIRE_HOURS:-24}
       COOKIE_SECURE: ${COOKIE_SECURE:-False}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-True}
+      # Hora de corte automatico del dia operativo (America/Bogota).
+      BUSINESS_DAY_CUTOFF_HOUR: ${BUSINESS_DAY_CUTOFF_HOUR:-6}
       # Seed idempotente al arrancar (ver CMD del Dockerfile).
       INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Admin Bolirana Los Bros}
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@boliranalosbros.com}

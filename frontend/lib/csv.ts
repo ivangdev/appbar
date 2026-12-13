@@ -19,8 +19,16 @@ function escapeField(value: string | number): string {
 /** Convierte el corte del dia en CSV (montos en pesos enteros). */
 export function dailyReportToCsv(report: DailyReport): string {
   const rows: (string | number)[][] = [
-    ["Fecha", report.date],
+    ["Dia operativo", report.date],
     ["Total vendido", report.total],
+    ...(report.period_start ? [["Periodo desde", report.period_start]] : []),
+    ...(report.period_end ? [["Periodo hasta", report.period_end]] : []),
+    [
+      "Cierre",
+      report.closed_at
+        ? `Manual ${report.closed_at} por ${report.closed_by_name ?? ""}`
+        : "Automatico 06:00",
+    ],
     [],
     ["Por mesa", ""],
     ["Mesa", "Total"],
@@ -29,6 +37,16 @@ export function dailyReportToCsv(report: DailyReport): string {
     ["Por producto", "", ""],
     ["Producto", "Cantidad", "Ingresos"],
     ...report.by_product.map((row) => [row.name, row.qty, row.revenue]),
+    ...(report.pending_orders && report.pending_orders.length > 0
+      ? [
+          [],
+          ["Mesas pendientes (no suman)", ""],
+          ["Mesa", "Monto pendiente"],
+          ...report.pending_orders.map(
+            (row) => [`Mesa ${row.table_number}`, row.amount_due] as (string | number)[],
+          ),
+        ]
+      : []),
   ];
   return rows.map((row) => row.map(escapeField).join(",")).join("\n");
 }

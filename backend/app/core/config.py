@@ -8,7 +8,7 @@ Las variables de entorno tienen prioridad sobre el archivo .env.
 
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # app/core/config.py -> parents: [core, app, backend, <repo>]
@@ -46,6 +46,12 @@ class Settings(BaseSettings):
 
     # Rate limiting (slowapi). Se desactiva en tests.
     RATE_LIMIT_ENABLED: bool = True
+
+    # --------------------- Dia operativo (corte) ---------------------
+    # Hora (0-23, America/Bogota) en que cierra el dia operativo si nadie
+    # registra el cierre manual. Ej: 6 -> la madrugada pertenece a la noche
+    # anterior. Un bar que cierra ~05:00 usa 6; ajoustable por env.
+    BUSINESS_DAY_CUTOFF_HOUR: int = Field(default=6, ge=0, le=23)
 
     # ------------------------- WebSocket -------------------------
     # Origenes permitidos para el handshake WebSocket (header Origin).

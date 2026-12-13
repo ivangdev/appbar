@@ -44,3 +44,11 @@ class TableRead(BaseModel):
     status: str
     is_active: bool
     archived_at: dt.datetime | None
+    active_order_business_date: dt.date | None = Field(
+        default=None,
+        description="dia operativo de la orden activa (solo listado); "
+        "si es anterior al actual, la mesa quedo pendiente de una noche anterior",
+    )
+    active_order_amount_due: int | None = Field(
+        default=None, description="monto pendiente de la orden activa (pesos COP)"
+    )

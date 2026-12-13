@@ -23,13 +23,46 @@ class ReportByProduct(BaseModel):
     revenue: int
 
 
-class DailyReport(BaseModel):
-    """Corte del dia (TZ America/Bogota). Solo ordenes pagadas."""
+class PendingOrder(BaseModel):
+    """Mesa creada en el periodo aun sin pagar: queda pendiente, no suma."""
 
-    date: dt.date
+    table_number: int
+    amount_due: int = Field(description="total_amount - amount_paid, pesos COP")
+
+
+class DailyReport(BaseModel):
+    """Corte del dia operativo (TZ America/Bogota). Solo ordenes pagadas."""
+
+    date: dt.date = Field(description="etiqueta del dia operativo")
     total: int
+    period_start: dt.datetime | None = Field(
+        default=None, description="inicio real del periodo (cierre anterior)"
+    )
+    period_end: dt.datetime | None = Field(
+        default=None, description="fin real del periodo (manual o automatico)"
+    )
+    closed_at: dt.datetime | None = Field(
+        default=None, description="cierre manual; null si cierra automatico"
+    )
+    closed_by_name: str | None = Field(default=None, description="quien cerro el dia")
+    pending_orders: list[PendingOrder] = Field(default_factory=list)
     by_table: list[ReportByTable] = Field(default_factory=list)
     by_product: list[ReportByProduct] = Field(default_factory=list)
+
+
+class BusinessDayCloseRequest(BaseModel):
+    """Cierre manual del dia operativo actual (o del indicado)."""
+
+    date: dt.date | None = None
+
+
+class BusinessDayClosure(BaseModel):
+    """Resultado de cerrar el dia: instante, autor y mesas que quedan pendientes."""
+
+    business_date: dt.date
+    closes_at: dt.datetime
+    closed_by_name: str
+    pending_orders: list[PendingOrder] = Field(default_factory=list)
 
 
 class LowStockProduct(BaseModel):

@@ -17,3 +17,28 @@ export function todayBogota(now: Date = new Date()): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
   return `${get("year")}-${get("month")}-${get("day")}`
 }
+
+/** Hora de corte automatico del dia operativo (espejo de BUSINESS_DAY_CUTOFF_HOUR). */
+export const BUSINESS_DAY_CUTOFF_HOUR = 6;
+
+/**
+ * Fecha (YYYY-MM-DD) del DIA OPERATIVO en curso en America/Bogota: antes de
+ * la hora de corte (06:00) manda la noche anterior. Usar para los cortes.
+ */
+export function businessTodayBogota(
+  now: Date = new Date(),
+  cutoffHour: number = BUSINESS_DAY_CUTOFF_HOUR,
+): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: BOGOTA_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
+  const base = Date.UTC(Number(get("year")), Number(get("month")) - 1, Number(get("day")))
+  const shifted = Number(get("hour")) < cutoffHour ? base - 86_400_000 : base
+  return new Date(shifted).toISOString().slice(0, 10)
+}

@@ -7,6 +7,7 @@ resolver las relaciones en string entre clases).
 
 from app.core.db import Base
 from app.models.category import Category
+from app.models.day_closure import DayClosure
 from app.models.order import Order, OrderItem
 from app.models.payment import Payment, PaymentAllocation, PaymentIdempotency
 from app.models.product import Product
@@ -16,6 +17,7 @@ from app.models.user import User
 __all__ = [
     "Base",
     "User",
+    "DayClosure",
     "Category",
     "Product",
     "Table",

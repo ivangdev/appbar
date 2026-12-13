@@ -1030,7 +1030,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Historico de ordenes del dia */
+        /** Historico de ordenes del dia operativo (madrugada incluida) */
         get: {
             parameters: {
                 query?: {
@@ -1067,10 +1067,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Corte de dia (admin + mesero, TZ America/Bogota). Solo ordenes paid con paid_at dentro del dia. */
+        /** Corte de dia (admin + mesero, TZ America/Bogota). Solo ordenes paid con paid_at dentro del DIA OPERATIVO indicado (cierre manual o automatico 06:00): la madrugada pertenece a la noche anterior. Incluye rango real del periodo, cierre manual si hubo y mesas pendientes sin pagar. */
         get: {
             parameters: {
                 query?: {
+                    /** @description dia operativo; por defecto el actual */
                     date?: string;
                 };
                 header?: never;
@@ -1092,6 +1093,91 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/business-day/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cerrar el dia operativo manualmente (admin + mesero). Registra el cierre en el instante actual; las mesas sin pagar quedan pendientes (no se modifican) y se devuelven en la respuesta. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["BusinessDayCloseRequest"];
+                };
+            };
+            responses: {
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BusinessDayClosure"];
+                    };
+                };
+                409: components["responses"]["Conflict"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/business-day/{date}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reabrir un dia cerrado manualmente (solo admin). Borra el cierre manual; el periodo vuelve a cerrar automatico a las 06:00. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    date: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description cierre manual eliminado */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                403: components["responses"]["Forbidden"];
+                /** @description sin cierre manual para esa fecha */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1142,7 +1228,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Analitica del rango (admin + mesero, TZ America/Bogota). Agregacion en SQL. Solo ordenes paid y pagos no cancelados. cogs/gross_profit/gross_margin_pct se omiten (null) para el mesero y cuando no hay costos registrados. */
+        /** Analitica del rango en dias operativos (admin + mesero, TZ America/Bogota; cierre manual o automatico 06:00). Agregacion en SQL. Solo ordenes paid y pagos no cancelados. cogs/gross_profit/gross_margin_pct se omiten (null) para el mesero y cuando no hay costos registrados. */
         get: {
             parameters: {
                 query?: {
@@ -1587,6 +1673,16 @@ export interface components {
             is_active: boolean;
             /** Format: date-time */
             archived_at?: string | null;
+            /**
+             * Format: date
+             * @description dia operativo de la orden activa (solo listado); si es anterior al dia operativo actual, la mesa quedo pendiente de una noche anterior
+             */
+            active_order_business_date?: string | null;
+            /**
+             * Format: int64
+             * @description monto pendiente de la orden activa en pesos COP
+             */
+            active_order_amount_due?: number | null;
         };
         TableCreate: {
             table_number: number;
@@ -1775,16 +1871,61 @@ export interface components {
              */
             revenue: number;
         };
+        PendingOrder: {
+            table_number: number;
+            /**
+             * Format: int64
+             * @description total_amount - amount_paid, en pesos COP
+             */
+            amount_due: number;
+        };
         DailyReport: {
-            /** Format: date */
+            /**
+             * Format: date
+             * @description etiqueta del dia operativo (fecha en que abrio la noche)
+             */
             date: string;
             /**
              * Format: int64
              * @description pesos COP
              */
             total: number;
+            /**
+             * Format: date-time
+             * @description inicio real del periodo (cierre anterior)
+             */
+            period_start?: string;
+            /**
+             * Format: date-time
+             * @description fin real del periodo (cierre manual o automatico 06:00)
+             */
+            period_end?: string;
+            /**
+             * Format: date-time
+             * @description instante del cierre manual; null si el periodo cierra automatico a las 06:00
+             */
+            closed_at?: string | null;
+            /** @description usuario que hizo el cierre manual */
+            closed_by_name?: string | null;
+            /** @description mesas creadas en el periodo aun sin pagar: quedan pendientes, no suman al total */
+            pending_orders?: components["schemas"]["PendingOrder"][];
             by_table: components["schemas"]["ReportByTable"][];
             by_product: components["schemas"]["ReportByProduct"][];
+        };
+        BusinessDayCloseRequest: {
+            /**
+             * Format: date
+             * @description dia operativo a cerrar; por defecto el dia operativo actual
+             */
+            date?: string;
+        };
+        BusinessDayClosure: {
+            /** Format: date */
+            business_date: string;
+            /** Format: date-time */
+            closes_at: string;
+            closed_by_name?: string;
+            pending_orders: components["schemas"]["PendingOrder"][];
         };
         LowStockProduct: {
             /** Format: uuid */

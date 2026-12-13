@@ -22,6 +22,7 @@ import { useTableMutations } from "@/hooks/use-table-mutations";
 import { Button } from "@/components/ui/button";
 import { tablesApi } from "@/lib/api";
 import { TABLE_STATUS_LABELS } from "@/lib/status";
+import { businessTodayBogota, formatCOP } from "@/lib/utils";
 import type { BarTable } from "@/lib/types";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -234,6 +235,16 @@ export default function TablesPage() {
           const isFree = t.status === "free";
           const colorClass = STATUS_COLORS[t.status] ?? "bg-muted-foreground";
           const statusLabel = TABLE_STATUS_LABELS[t.status];
+          const pendingPrevDay =
+            t.active_order_business_date !== undefined &&
+            t.active_order_business_date !== null &&
+            t.active_order_business_date < businessTodayBogota();
+          const pendingWeekday = pendingPrevDay
+            ? new Intl.DateTimeFormat("es-CO", {
+                timeZone: "America/Bogota",
+                weekday: "short",
+              }).format(new Date(`${t.active_order_business_date}T12:00:00Z`))
+            : null;
           const cardBody = (
             <>
               <div className="flex items-start justify-between">
@@ -247,6 +258,12 @@ export default function TablesPage() {
                       <span className="ml-1 text-destructive">· archivada</span>
                     )}
                   </span>
+                  {pendingPrevDay && (
+                    <span className="mt-1 inline-flex w-fit items-center rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                      Pendiente ({pendingWeekday}) ·{" "}
+                      {formatCOP(t.active_order_amount_due ?? 0)}
+                    </span>
+                  )}
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground shadow-sm">
                   <span className={`h-1.5 w-1.5 rounded-full ${colorClass}`} />

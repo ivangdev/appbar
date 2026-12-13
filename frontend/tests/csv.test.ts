@@ -44,4 +44,22 @@ describe("dailyReportToCsv", () => {
 
     expect(csv).toContain('"Poker "" especial"');
   });
+
+  it("incluye rango del periodo, cierre y mesas pendientes", () => {
+    const report: DailyReport = {
+      ...baseReport,
+      period_start: "2026-11-30T11:00:00Z",
+      period_end: "2026-12-01T10:12:00Z",
+      closed_at: "2026-12-01T10:12:00Z",
+      closed_by_name: "Mesero",
+      pending_orders: [{ table_number: 4, amount_due: 15000 }],
+    };
+
+    const csv = dailyReportToCsv(report);
+
+    expect(csv).toContain("Periodo desde");
+    expect(csv).toContain("2026-12-01T10:12:00Z");
+    expect(csv).toContain("Mesero");
+    expect(csv).toContain("Mesa 4,15000");
+  });
 });

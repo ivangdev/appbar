@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { reportsApi } from "@/lib/api";
-import { formatCOP, todayBogota } from "@/lib/utils";
+import { businessTodayBogota, formatCOP } from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
 
 const COLORS = [
@@ -34,7 +34,7 @@ const COLORS = [
 ];
 
 function startOfMonth(): string {
-  const today = todayBogota();
+  const today = businessTodayBogota();
   return today.slice(0, 8) + "01";
 }
 
@@ -42,7 +42,7 @@ export default function MetricsTab() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const [from, setFrom] = useState(startOfMonth());
-  const [to, setTo] = useState(todayBogota());
+  const [to, setTo] = useState(businessTodayBogota());
   const [showTable, setShowTable] = useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({

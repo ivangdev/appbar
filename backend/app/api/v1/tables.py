@@ -50,9 +50,9 @@ def list_tables(
     _user: CurrentUser,
     db: DbSession,
     include_inactive: Annotated[bool, Query()] = False,
-) -> list[Table]:
-    """Lista mesas activas + estado. include_inactive=true incluye archivadas."""
-    return tables_service.list_tables(db, include_inactive=include_inactive)
+) -> list[TableRead]:
+    """Lista mesas activas + estado y orden activa pendiente si la hay."""
+    return tables_service.list_table_reads(db, include_inactive=include_inactive)
 
 
 @router.post("", response_model=TableRead, status_code=status.HTTP_201_CREATED)

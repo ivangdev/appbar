@@ -200,6 +200,8 @@ components:
         status: { type: string, enum: [free, occupied] }
         is_active: { type: boolean, default: true, description: "false = archivada (turno cerrado); no aparece en el tablero" }
         archived_at: { type: string, format: date-time, nullable: true }
+        active_order_business_date: { type: string, format: date, nullable: true, description: "dia operativo de la orden activa (solo listado); si es anterior al dia operativo actual, la mesa quedo pendiente de una noche anterior" }
+        active_order_amount_due: { type: integer, format: int64, nullable: true, description: "monto pendiente de la orden activa en pesos COP" }
 
     TableCreate:
       type: object
@@ -343,18 +345,49 @@ components:
         qty: { type: integer, description: "unidades" }
         revenue: { type: integer, format: int64, description: "pesos COP" }
 
+    PendingOrder:
+      type: object
+      required: [table_number, amount_due]
+      properties:
+        table_number: { type: integer }
+        amount_due: { type: integer, format: int64, description: "total_amount - amount_paid, en pesos COP" }
+
     DailyReport:
       type: object
       required: [date, total, by_table, by_product]
       properties:
-        date: { type: string, format: date }
+        date: { type: string, format: date, description: "etiqueta del dia operativo (fecha en que abrio la noche)" }
         total: { type: integer, format: int64, description: "pesos COP" }
+        period_start: { type: string, format: date-time, description: "inicio real del periodo (cierre anterior)" }
+        period_end: { type: string, format: date-time, description: "fin real del periodo (cierre manual o automatico 06:00)" }
+        closed_at: { type: string, format: date-time, nullable: true, description: "instante del cierre manual; null si el periodo cierra automatico a las 06:00" }
+        closed_by_name: { type: string, nullable: true, description: "usuario que hizo el cierre manual" }
+        pending_orders:
+          type: array
+          items: { $ref: "#/components/schemas/PendingOrder" }
+          description: "mesas creadas en el periodo aun sin pagar: quedan pendientes, no suman al total"
         by_table:
           type: array
           items: { $ref: "#/components/schemas/ReportByTable" }
         by_product:
           type: array
           items: { $ref: "#/components/schemas/ReportByProduct" }
+
+    BusinessDayCloseRequest:
+      type: object
+      properties:
+        date: { type: string, format: date, description: "dia operativo a cerrar; por defecto el dia operativo actual" }
+
+    BusinessDayClosure:
+      type: object
+      required: [business_date, closes_at, pending_orders]
+      properties:
+        business_date: { type: string, format: date }
+        closes_at: { type: string, format: date-time }
+        closed_by_name: { type: string }
+        pending_orders:
+          type: array
+          items: { $ref: "#/components/schemas/PendingOrder" }
 
     LowStockProduct:
       type: object
@@ -827,7 +860,7 @@ paths:
 
   /orders/history:
     get:
-      summary: Historico de ordenes del dia
+      summary: Historico de ordenes del dia operativo (madrugada incluida)
       tags: [orders]
       security: [{ cookieAuth: [] }]
       parameters: [{ name: date, in: query, schema: { type: string, format: date }, required: false }]
@@ -838,14 +871,41 @@ paths:
   # ----------------------------------------------------------------- Reportes
   /reports/daily:
     get:
-      summary: "Corte de dia (admin + mesero, TZ America/Bogota). Solo ordenes paid con paid_at dentro del dia."
+      summary: "Corte de dia (admin + mesero, TZ America/Bogota). Solo ordenes paid con paid_at dentro del DIA OPERATIVO indicado (cierre manual o automatico 06:00): la madrugada pertenece a la noche anterior. Incluye rango real del periodo, cierre manual si hubo y mesas pendientes sin pagar."
       tags: [reports]
       security: [{ cookieAuth: [] }]
-      parameters: [{ name: date, in: query, schema: { type: string, format: date }, required: false }]
+      parameters: [{ name: date, in: query, schema: { type: string, format: date }, required: false, description: "dia operativo; por defecto el actual" }]
       responses:
         "200":
           content: { application/json: { schema: { $ref: "#/components/schemas/DailyReport" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /reports/business-day/close:
+    post:
+      summary: "Cerrar el dia operativo manualmente (admin + mesero). Registra el cierre en el instante actual; las mesas sin pagar quedan pendientes (no se modifican) y se devuelven en la respuesta."
+      tags: [reports]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BusinessDayCloseRequest" }
+      responses:
+        "201":
+          content: { application/json: { schema: { $ref: "#/components/schemas/BusinessDayClosure" } } }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /reports/business-day/{date}/reopen:
+    post:
+      summary: "Reabrir un dia cerrado manualmente (solo admin). Borra el cierre manual; el periodo vuelve a cerrar automatico a las 06:00."
+      tags: [reports]
+      security: [{ cookieAuth: [] }]
+      parameters: [{ name: date, in: path, required: true, schema: { type: string, format: date } }]
+      responses:
+        "204": { description: "cierre manual eliminado" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { description: "sin cierre manual para esa fecha" }
 
   /reports/low-stock:
     get:
@@ -864,7 +924,7 @@ paths:
 
   /reports/analytics:
     get:
-      summary: "Analitica del rango (admin + mesero, TZ America/Bogota). Agregacion en SQL. Solo ordenes paid y pagos no cancelados. cogs/gross_profit/gross_margin_pct se omiten (null) para el mesero y cuando no hay costos registrados."
+      summary: "Analitica del rango en dias operativos (admin + mesero, TZ America/Bogota; cierre manual o automatico 06:00). Agregacion en SQL. Solo ordenes paid y pagos no cancelados. cogs/gross_profit/gross_margin_pct se omiten (null) para el mesero y cuando no hay costos registrados."
       tags: [reports]
       security: [{ cookieAuth: [] }]
       parameters:

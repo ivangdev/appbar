@@ -101,7 +101,7 @@ user_stories:
       rule: "Solo si status = open, o status = closed con amount_paid == 0 -> status cancelled, mesa -> free. Si tiene pagos vigentes -> 409 (anular pagos primero)."
     - id: HM-08
       story: "Ver corte del dia"
-      rule: "waiter scope read. GET /reports/daily. Solo ordenes paid del dia (TZ America/Bogota)."
+      rule: "waiter scope read. GET /reports/daily. Solo ordenes paid del DIA OPERATIVO (cierre manual o automatico 06:00, TZ America/Bogota); las mesas sin pagar quedan pendientes y no suman. El cierre del dia se registra con POST /reports/business-day/close (admin/mesero) y solo el admin puede reabrirlo."
     - id: HM-09
       story: "Gestionar mesas desde el tablero"
       rule: "En /tables el mesero crea una mesa (numero + etiqueta opcional), cierra una mesa libre y reutiliza el numero de una archivada. No puede eliminar mesas (403)."
@@ -197,6 +197,14 @@ database:
         expires_at: "timestamptz"
         used_at: "timestamptz nullable  # no-null = consumido/invalidado"
         attempts: "integer default 0  # intentos fallidos; a los 5 se invalida"
+        created_at: "timestamptz"
+    day_closures:
+      description: "Cierre manual del dia operativo (corte del dia). Una fila por fecha: el instante real en que se cerro la noche y quien lo hizo. Sin fila, el periodo cierra automatico a las 06:00 del dia siguiente (America/Bogota). Reabrir = borrar la fila (solo admin)."
+      columns:
+        id: "UUID PK"
+        business_date: "date UNIQUE  # etiqueta del dia operativo (fecha en que abrio la noche)"
+        closes_at: "timestamptz"
+        closed_by: "UUID FK -> users.id"
         created_at: "timestamptz"
     tables:
       description: "Mesas del bar. Una mesa archivada (is_active=false) deja de aparecer en el tablero pero conserva su historial."
@@ -471,8 +479,19 @@ api_rest:
     - method: GET
       path: /reports/daily?date=
       scope: "waiter/admin"
-      rule: "solo ordenes status=paid, paid_at del dia (TZ America/Bogota)"
-      response: "{date, total, by_table: [{table_number, total}], by_product: [{name, qty, revenue}]}"
+      rule: "solo ordenes status=paid, paid_at dentro del DIA OPERATIVO indicado por date (TZ America/Bogota). El dia operativo de D va del cierre de D-1 (manual o 06:00) al cierre de D (manual en day_closures o 06:00 automatico): la madrugada pertenece a la noche anterior. Incluye period_start, period_end, closed_at/closed_by_name si hubo cierre manual y pending_orders (mesas creadas en el periodo aun sin pagar: quedan pendientes, no suman)."
+      response: "{date, total, period_start, period_end, closed_at, closed_by_name, pending_orders: [{table_number, amount_due}], by_table: [{table_number, total}], by_product: [{name, qty, revenue}]}"
+    - method: POST
+      path: /reports/business-day/close
+      scope: "waiter/admin"
+      body: "{date?}  # default: dia operativo actual"
+      rule: "Registra el cierre manual del dia operativo en el instante actual (day_closures, closed_by = usuario). 409 si el dia ya estaba cerrado. Las mesas sin pagar quedan pendientes (no se modifican); la respuesta las lista con su monto."
+      response: "{business_date, closes_at, closed_by_name, pending_orders: [{table_number, amount_due}]}"
+    - method: POST
+      path: /reports/business-day/{date}/reopen
+      scope: admin
+      rule: "Borra el cierre manual del dia (vuelve al cierre automatico 06:00). 404 si no habia cierre manual."
+      response: 204
     - method: GET
       path: /reports/low-stock
       scope: admin
@@ -723,7 +742,7 @@ table_lifecycle:
 analytics:
   placement: "pestana 'Metricas' dentro de /report; NO se crea ruta /dashboard"
   endpoint: "GET /reports/analytics?from&to (agregacion en SQL, sin traer ordenes al navegador)"
-  period: "America/Bogota; por defecto los ultimos 30 dias"
+  period: "America/Bogota; por defecto los ultimos 30 dias. Las fechas son DIAS OPERATIVOS (cierre manual o automatico 06:00): un pago a las 02:00 cuenta en la noche anterior, igual que en el corte diario."
   definitions:
     net_sales: "sum(payments.amount) de pagos NO cancelados en ordenes paid dentro del rango"
     paid_orders: "count(orders) con status = paid y paid_at dentro del rango"

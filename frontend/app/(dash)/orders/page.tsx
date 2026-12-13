@@ -7,11 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { ordersApi, productsApi, tablesApi } from "@/lib/api";
-import { formatCOP, todayBogota } from "@/lib/utils";
+import { businessTodayBogota, formatCOP } from "@/lib/utils";
 import { ORDER_STATUS_LABELS, orderStatusVariant, PAYMENT_METHOD_LABELS } from "@/lib/status";
 
 export default function OrdersHistoryPage() {
-  const [date, setDate] = useState(todayBogota());
+  const [date, setDate] = useState(businessTodayBogota());
   const {
     data: orders = [],
     isLoading,

@@ -5,6 +5,7 @@ import axios, { type AxiosError } from "axios";
 import type {
   AnalyticsReport,
   BarTable,
+  BusinessDayClosure,
   Category,
   DailyReport,
   LowStockProduct,
@@ -203,6 +204,14 @@ export const reportsApi = {
       .then((r) => r.data),
   lowStock: () =>
     http.get<LowStockProduct[]>("/reports/low-stock").then((r) => r.data),
+  closeBusinessDay: (date?: string) =>
+    http
+      .post<BusinessDayClosure>("/reports/business-day/close", date ? { date } : {})
+      .then((r) => r.data),
+  reopenBusinessDay: (date: string) =>
+    http
+      .post(`/reports/business-day/${date}/reopen`)
+      .then(() => undefined),
 };
 
 // ---- Usuarios ----

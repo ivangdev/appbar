@@ -34,6 +34,8 @@ export type ResetCodeCreated = Schemas["ResetCodeCreated"];
 export type ReportByTable = Schemas["ReportByTable"];
 export type ReportByProduct = Schemas["ReportByProduct"];
 export type DailyReport = Schemas["DailyReport"];
+export type PendingOrder = Schemas["PendingOrder"];
+export type BusinessDayClosure = Schemas["BusinessDayClosure"];
 
 export type AnalyticsSummary = Schemas["AnalyticsSummary"];
 export type AnalyticsByDay = Schemas["AnalyticsByDay"];
