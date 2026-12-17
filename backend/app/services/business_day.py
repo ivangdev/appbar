@@ -190,11 +190,12 @@ def close_business_day(
 ) -> DayClosure:
     """Registra el cierre manual del dia operativo (sin commit)."""
     now_dt = now or dt.datetime.now(dt.UTC)
-    target = business_date or current_business_date(now_dt)
-    if target > current_business_date(now_dt):
+    current = current_business_date(now_dt)
+    target = business_date or current
+    if target != current:
         raise DomainError(
             "validation_error",
-            "No se puede cerrar un dia operativo futuro",
+            "Solo se puede cerrar el dia operativo en curso",
             status_code=422,
         )
     if get_closure(db, target) is not None:

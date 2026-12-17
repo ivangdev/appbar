@@ -20,9 +20,17 @@ Todas las versiones relevantes de Bolirana Los Bros. Formato basado en *Keep a C
   tarjeta de pendientes, CSV con rango/cierre/pendientes, e insignia
   «Pendiente (día)» en mesas ocupadas de noches anteriores.
 
+### Corregido
+- La UI no ofrece «Cerrar el día» si el día en curso aún no tiene actividad
+  (evita cerrar por error una tarde sin ventas y correr la noche siguiente).
+- La API rechaza cerrar días pasados o futuros (solo el día operativo en curso).
+- Contraste AA de la insignia «Pendiente» en el tablero (axe WCAG 2 AA).
+
 ### Tests
-- `backend/tests/test_business_day.py` (9 casos), `tests/utils.test.ts` y
-  `tests/csv.test.ts` ampliados.
+- `backend/tests/test_business_day.py` (14 casos), `tests/utils.test.ts` y
+  `tests/csv.test.ts` ampliados; E2E `e2e/corte-dia.spec.ts` (cierre manual,
+  pendientes y reapertura en escritorio y móvil). Tests de analítica/corte
+  actualizados para usar el día operativo (robustos a cualquier hora Bogotá).
 
 ## [1.7.4] — 2026-12-07
 

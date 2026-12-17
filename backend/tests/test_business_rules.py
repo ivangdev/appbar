@@ -5,7 +5,6 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Callable
-from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,8 +16,7 @@ from app.db.seed import seed
 from app.models.order import Order
 from app.models.payment import Payment
 from app.models.user import User
-
-BOGOTA = ZoneInfo("America/Bogota")
+from app.services.business_day import current_business_date, period_bounds
 
 
 def _open_with_item(
@@ -72,16 +70,15 @@ def test_daily_report_uses_paid_at_not_created_at(
 
     db_order = db_session.get(Order, uuid.UUID(str(order["id"])))
     assert db_order is not None
-    yesterday = dt.datetime.now(BOGOTA) - dt.timedelta(days=1)
-    db_order.paid_at = yesterday
+    today = current_business_date()
+    yesterday = today - dt.timedelta(days=1)
+    # A media tarde del dia operativo anterior (robusto a cualquier hora local).
+    db_order.paid_at = period_bounds(db_session, yesterday).start + dt.timedelta(hours=12)
     # created_at sigue siendo hoy: el corte debe ignorar la orden igualmente.
     db_session.flush()
 
-    today = dt.datetime.now(BOGOTA).date().isoformat()
-    yesterday_str = yesterday.date().isoformat()
-
-    assert revenue_for(today) == 0
-    assert revenue_for(yesterday_str) == 10000
+    assert revenue_for(today.isoformat()) == 0
+    assert revenue_for(yesterday.isoformat()) == 10000
 
 
 # ------------------------------------------------------- Invariante mesa/orden

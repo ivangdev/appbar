@@ -8,13 +8,11 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Callable
-from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
 from app.models.user import User
-
-BOGOTA = ZoneInfo("America/Bogota")
+from app.services.business_day import current_business_date
 
 
 def _sell_paid(
@@ -52,7 +50,7 @@ def test_analytics_admin_sees_margins(
 
     client.post("/v1/auth/logout")
     login(admin_user.email)
-    today = dt.datetime.now(BOGOTA).date().isoformat()
+    today = current_business_date().isoformat()
     report = client.get(f"/v1/reports/analytics?from={today}&to={today}").json()
 
     summary = report["summary"]
@@ -106,7 +104,7 @@ def test_analytics_waiter_never_sees_costs(
     login(waiter_user.email)
     _sell_paid(client, table["id"], product["id"], 1, 5000)
 
-    today = dt.datetime.now(BOGOTA).date().isoformat()
+    today = current_business_date().isoformat()
     report = client.get(f"/v1/reports/analytics?from={today}&to={today}").json()
 
     summary = report["summary"]
@@ -169,7 +167,7 @@ def test_analytics_no_margins_when_costs_zero(
 
     _sell_paid(client, table["id"], product["id"], 1, 3000)
 
-    today = dt.datetime.now(BOGOTA).date().isoformat()
+    today = current_business_date().isoformat()
     report = client.get(f"/v1/reports/analytics?from={today}&to={today}").json()
 
     summary = report["summary"]

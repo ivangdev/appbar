@@ -344,3 +344,188 @@ def test_close_and_reopen_business_day_endpoints(
     login(admin_user.email)
     assert client.post(f"/v1/reports/business-day/{today.isoformat()}/reopen").status_code == 204
     assert client.post("/v1/reports/business-day/close", json={}).status_code == 201
+
+
+def test_close_rejects_past_and_future_business_dates(
+    client: TestClient,
+    admin_user: User,
+    login: Callable[[str], None],
+) -> None:
+    """Solo se cierra el dia operativo en curso (evita solapes de periodos)."""
+    login(admin_user.email)
+    today = _current_business_date()
+
+    past = today - dt.timedelta(days=1)
+    response = client.post("/v1/reports/business-day/close", json={"date": past.isoformat()})
+    assert response.status_code == 422, response.text
+    assert response.json()["code"] == "validation_error"
+
+    future = today + dt.timedelta(days=1)
+    response_future = client.post(
+        "/v1/reports/business-day/close", json={"date": future.isoformat()}
+    )
+    assert response_future.status_code == 422
+    # Nada de eso cerro el dia actual: sigue pudiendose cerrar.
+    assert client.post("/v1/reports/business-day/close").status_code == 201
+
+
+def test_reopen_without_manual_closure_returns_404(
+    client: TestClient,
+    admin_user: User,
+    login: Callable[[str], None],
+) -> None:
+    login(admin_user.email)
+    some_day = dt.date(2001, 1, 1).isoformat()
+    response = client.post(f"/v1/reports/business-day/{some_day}/reopen")
+    assert response.status_code == 404
+    assert response.json()["code"] == "not_found"
+
+
+def test_exact_cutoff_and_closure_boundaries(
+    db_session: Session,
+    client: TestClient,
+    menu: dict[str, object],
+    admin_user: User,
+    waiter_user: User,
+    login: Callable[[str], None],
+) -> None:
+    """Bordes exclusivos: 06:00 exacto y cierre manual exacto son del dia siguiente."""
+    table, product = menu["table"], menu["product"]
+    assert isinstance(table, dict) and isinstance(product, dict)
+    login(waiter_user.email)
+
+    # Sin cierre manual: 05:59:59 es de la noche anterior; 06:00:00 ya del dia.
+    _sell_paid_at(db_session, client, table["id"], product["id"], _at(SAT, 5, 59))
+    _sell_paid_at(db_session, client, table["id"], product["id"], _at(SAT, 6, 0))
+    assert _daily_for_table(client, FRI, table["table_number"]) == {
+        "table_number": table["table_number"],
+        "total": 5000,
+    }
+    assert _daily_for_table(client, SAT, table["table_number"]) == {
+        "table_number": table["table_number"],
+        "total": 5000,
+    }
+
+    # Con cierre manual a las 05:12: el pago en 05:12:00 exacto es del dia siguiente.
+    db_session.add(
+        DayClosure(
+            business_date=SUN,
+            closes_at=_at(MON, 5, 12),
+            closed_by=admin_user.id,
+        )
+    )
+    db_session.flush()
+    _sell_paid_at(db_session, client, table["id"], product["id"], _at(MON, 5, 11))
+    _sell_paid_at(db_session, client, table["id"], product["id"], _at(MON, 5, 12))
+    assert _daily_for_table(client, SUN, table["table_number"]) == {
+        "table_number": table["table_number"],
+        "total": 5000,
+    }
+    assert _daily_for_table(client, MON, table["table_number"]) == {
+        "table_number": table["table_number"],
+        "total": 5000,
+    }
+
+
+def test_manual_closure_applies_to_analytics_and_history(
+    db_session: Session,
+    client: TestClient,
+    menu: dict[str, object],
+    admin_user: User,
+    waiter_user: User,
+    login: Callable[[str], None],
+) -> None:
+    table, product = menu["table"], menu["product"]
+    assert isinstance(table, dict) and isinstance(product, dict)
+    login(waiter_user.email)
+
+    db_session.add(
+        DayClosure(
+            business_date=FRI,
+            closes_at=_at(SAT, 5, 12),
+            closed_by=admin_user.id,
+        )
+    )
+    db_session.flush()
+    paid_fri_id = _sell_paid_at(db_session, client, table["id"], product["id"], _at(SAT, 5, 10))
+    paid_sat_id = _sell_paid_at(db_session, client, table["id"], product["id"], _at(SAT, 5, 30))
+    open_id = _open_order_at(db_session, client, table["id"], product["id"], _at(SAT, 5, 15))
+
+    analytics = client.get(
+        f"/v1/reports/analytics?from={FRI.isoformat()}&to={SAT.isoformat()}"
+    ).json()
+    by_day = {d["date"]: d for d in analytics["by_day"]}
+    # by_table agrega el rango completo: ambas ordenes (FRI 5000 + SAT 5000).
+    mine = [t for t in analytics["by_table"] if t["table_number"] == table["table_number"]]
+    assert mine == [{"table_number": table["table_number"], "revenue": 10000, "paid_orders": 2}]
+    # by_day agrupa por dia operativo: cada fecha tiene su venta de 5000.
+    assert by_day[FRI.isoformat()]["paid_orders"] >= 1
+    assert by_day[FRI.isoformat()]["net_sales"] >= 5000
+    assert by_day[SAT.isoformat()]["paid_orders"] >= 1
+    assert by_day[SAT.isoformat()]["net_sales"] >= 5000
+
+    # Historial por created_at sobre el periodo: 05:10 -> viernes; 05:15 y 05:30 -> sabado.
+    friday_history = client.get(f"/v1/orders/history?date={FRI.isoformat()}").json()
+    saturday_history = client.get(f"/v1/orders/history?date={SAT.isoformat()}").json()
+    friday_ids = {o["id"] for o in friday_history}
+    saturday_ids = {o["id"] for o in saturday_history}
+    assert paid_fri_id in friday_ids
+    assert paid_fri_id not in saturday_ids
+    assert {open_id, paid_sat_id} <= saturday_ids
+    assert open_id not in friday_ids
+
+
+def test_consecutive_manual_closures_chain_without_gaps_or_overlaps(
+    db_session: Session,
+    client: TestClient,
+    menu: dict[str, object],
+    admin_user: User,
+    waiter_user: User,
+    login: Callable[[str], None],
+) -> None:
+    """Viernes cierra sab 03:30 y sabado cierra dom 04:15; todos los bordes."""
+    table, product = menu["table"], menu["product"]
+    assert isinstance(table, dict) and isinstance(product, dict)
+    login(waiter_user.email)
+
+    db_session.add_all(
+        [
+            DayClosure(business_date=FRI, closes_at=_at(SAT, 3, 30), closed_by=admin_user.id),
+            DayClosure(business_date=SAT, closes_at=_at(SUN, 4, 15), closed_by=admin_user.id),
+        ]
+    )
+    db_session.flush()
+
+    timestamps = [
+        _at(FRI, 6, 0),
+        _at(FRI, 23, 0),
+        _at(SAT, 3, 29),
+        _at(SAT, 3, 30),
+        _at(SAT, 20, 0),
+        _at(SUN, 4, 14),
+        _at(SUN, 4, 15),
+        _at(MON, 5, 59),
+        _at(MON, 6, 0),
+    ]
+    for ts in timestamps:
+        _sell_paid_at(db_session, client, table["id"], product["id"], ts)
+
+    expected = {FRI: 15000, SAT: 15000, SUN: 10000, MON: 5000}
+    for day, total in expected.items():
+        assert _daily_for_table(client, day, table["table_number"]) == {
+            "table_number": table["table_number"],
+            "total": total,
+        }, f"corte incorrecto para {day}"
+
+    analytics = client.get(
+        f"/v1/reports/analytics?from={FRI.isoformat()}&to={MON.isoformat()}"
+    ).json()
+    by_day = {d["date"]: (d["net_sales"], d["paid_orders"]) for d in analytics["by_day"]}
+    assert by_day == {
+        FRI.isoformat(): (15000, 3),
+        SAT.isoformat(): (15000, 3),
+        SUN.isoformat(): (10000, 2),
+        MON.isoformat(): (5000, 1),
+    }
+    assert analytics["summary"]["net_sales"] == 45000
+    assert analytics["summary"]["paid_orders"] == 9

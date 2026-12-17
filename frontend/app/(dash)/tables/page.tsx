@@ -259,7 +259,7 @@ export default function TablesPage() {
                     )}
                   </span>
                   {pendingPrevDay && (
-                    <span className="mt-1 inline-flex w-fit items-center rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                    <span className="mt-1 inline-flex w-fit max-w-full flex-wrap items-center rounded-full border border-destructive/50 bg-card px-2 py-0.5 text-xs font-medium text-card-foreground">
                       Pendiente ({pendingWeekday}) ·{" "}
                       {formatCOP(t.active_order_amount_due ?? 0)}
                     </span>

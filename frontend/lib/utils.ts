@@ -42,3 +42,22 @@ export function businessTodayBogota(
   const shifted = Number(get("hour")) < cutoffHour ? base - 86_400_000 : base
   return new Date(shifted).toISOString().slice(0, 10)
 }
+
+/**
+ * El cierre manual desde la UI solo se ofrece para el dia operativo en curso,
+ * abierto y con actividad (ventas pagadas o mesas pendientes). Evita cerrar
+ * una tarde sin ventas y correr la noche siguiente al dia siguiente.
+ */
+export function canCloseBusinessDay(
+  report:
+    | {
+        total: number;
+        pending_orders?: unknown[];
+        closed_at?: string | null;
+      }
+    | undefined,
+  isCurrentBusinessDay: boolean,
+): boolean {
+  if (!report || !isCurrentBusinessDay || report.closed_at) return false;
+  return report.total > 0 || (report.pending_orders?.length ?? 0) > 0;
+}

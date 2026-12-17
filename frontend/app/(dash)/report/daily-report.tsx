@@ -17,7 +17,11 @@ import {
 import { Input, Label } from "@/components/ui/input";
 import { apiError, reportsApi } from "@/lib/api";
 import { dailyReportToCsv, downloadCsv } from "@/lib/csv";
-import { businessTodayBogota, formatCOP } from "@/lib/utils";
+import {
+  businessTodayBogota,
+  canCloseBusinessDay,
+  formatCOP,
+} from "@/lib/utils";
 import { useAuth } from "@/stores/auth";
 
 const BOGOTA_TZ = "America/Bogota";
@@ -78,6 +82,7 @@ export default function DailyReportTab() {
 
   const isCurrent = date === businessTodayBogota();
   const pending = data?.pending_orders ?? [];
+  const canClose = canCloseBusinessDay(data, isCurrent);
 
   return (
     <div className="flex flex-col gap-4">
@@ -105,7 +110,7 @@ export default function DailyReportTab() {
               className="w-44"
             />
           </div>
-          {data && isCurrent && !data.closed_at && (
+          {canClose && (
             <Button
               variant="outline"
               className="min-h-11"
@@ -139,6 +144,14 @@ export default function DailyReportTab() {
           </Button>
         </div>
       </div>
+
+      {data && isCurrent && !data.closed_at && !canClose && (
+        <p className="text-sm text-muted-foreground">
+          Sin ventas registradas en este dia: se cerrara automatico a las 06:00
+          cuando haya actividad, o podes cobrar una mesa para habilitar el
+          cierre manual.
+        </p>
+      )}
 
       {actionError && (
         <p
